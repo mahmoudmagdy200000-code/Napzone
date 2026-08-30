@@ -113,15 +113,15 @@ export const OrderForm: React.FC = () => {
   };
 
   return (
-    <section id="order-form" className="py-12 px-4 sm:px-6 lg:px-8 max-w-2xl mx-auto scroll-mt-14">
-      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-2 border-blue-100 relative overflow-hidden">
-        {/* Background glow banner */}
-        <div className="absolute top-0 left-0 right-0 h-2 bg-gradient-to-r from-blue-600 via-amber-500 to-indigo-600" />
+    <section id="order-form" className="py-16 px-4 sm:px-6 lg:px-8 max-w-2xl mx-auto scroll-mt-20">
+      <div className="bg-white rounded-3xl p-6 sm:p-10 shadow-[0_10px_40px_rgba(0,0,0,0.06)] border border-slate-200/80 relative overflow-hidden">
+        {/* Subtle Luxury Top Accent */}
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-gradient-to-r from-amber-500 via-blue-600 to-indigo-600" />
 
         {isSuccess ? (
           /* Success State View */
-          <div className="text-center py-6 animate-fadeIn">
-            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-sm">
+          <div className="text-center py-6">
+            <div className="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-sm">
               <CheckCircle2 className="w-10 h-10 stroke-[2.5]" />
             </div>
 
@@ -135,28 +135,28 @@ export const OrderForm: React.FC = () => {
             </div>
 
             {submittedData && (
-              <div className="bg-slate-50 border border-slate-200 rounded-2xl p-5 text-right mb-6 text-sm text-slate-700 space-y-2">
-                <div className="flex justify-between border-b border-slate-200 pb-2 font-bold text-slate-900">
+              <div className="bg-slate-50 border border-slate-200/80 rounded-2xl p-5 text-right mb-6 text-sm text-slate-700 space-y-2.5">
+                <div className="flex justify-between border-b border-slate-200 pb-2.5 font-bold text-slate-900">
                   <span>ملخص الطلب:</span>
                   <span className="text-blue-600">{submittedData.quantity}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">اسم العميل:</span>
-                  <span className="font-semibold">{submittedData.fullName}</span>
+                  <span className="font-semibold text-slate-900">{submittedData.fullName}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">رقم الهاتف:</span>
-                  <span className="font-semibold font-mono" dir="ltr">{submittedData.phone}</span>
+                  <span className="font-semibold font-mono text-slate-900" dir="ltr">{submittedData.phone}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">المحافظة:</span>
-                  <span className="font-semibold">{submittedData.governorate}</span>
+                  <span className="font-semibold text-slate-900">{submittedData.governorate}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-slate-500">العنوان:</span>
-                  <span className="font-semibold">{submittedData.address}</span>
+                  <span className="font-semibold text-slate-900">{submittedData.address}</span>
                 </div>
-                <div className="flex justify-between pt-2 border-t border-slate-200 font-bold text-slate-900">
+                <div className="flex justify-between pt-2.5 border-t border-slate-200 font-bold text-slate-900">
                   <span>طريقة الدفع:</span>
                   <span className="text-emerald-600">الدفع عند الاستلام بعد المعاينة</span>
                 </div>
@@ -165,7 +165,7 @@ export const OrderForm: React.FC = () => {
 
             <button
               onClick={handleReset}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-md transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl shadow-md transition-all cursor-pointer"
             >
               <ShoppingBag className="w-4 h-4" />
               <span>تسجيل طلب آخر</span>
@@ -176,15 +176,15 @@ export const OrderForm: React.FC = () => {
           <div>
             {/* Form Header */}
             <div className="text-center mb-8">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs sm:text-sm font-bold mb-2">
+              <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-blue-50 text-blue-700 text-xs sm:text-sm font-bold mb-2.5 border border-blue-100">
                 <ShoppingBag className="w-4 h-4 text-blue-600" />
-                <span>نموذج طلب المنتج</span>
+                <span>نموذج حجز المنتج</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900">
+              <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
                 أدخل بياناتك للتوصيل السريع
               </h2>
-              <p className="text-slate-500 text-xs sm:text-sm mt-1">
-                الدفع عند الاستلام • الشحن متاح لجميع المحافظات
+              <p className="text-slate-500 text-xs sm:text-sm mt-1.5">
+                الدفع عند الاستلام بعد المعاينة • شحن آمن وسريع
               </p>
             </div>
 
@@ -208,7 +208,7 @@ export const OrderForm: React.FC = () => {
                     value={formData.fullName}
                     onChange={handleChange}
                     placeholder="مثال: أحمد محمد علي"
-                    className={`w-full pr-11 pl-4 py-3 bg-slate-50 rounded-xl border ${
+                    className={`w-full pr-11 pl-4 py-3.5 bg-slate-50 rounded-xl border ${
                       errors.fullName ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
                     } text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all`}
                   />
@@ -238,7 +238,7 @@ export const OrderForm: React.FC = () => {
                     onChange={handleChange}
                     placeholder="01012345678"
                     dir="ltr"
-                    className={`w-full pr-11 pl-4 py-3 bg-slate-50 rounded-xl border text-right ${
+                    className={`w-full pr-11 pl-4 py-3.5 bg-slate-50 rounded-xl border text-right ${
                       errors.phone ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
                     } text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all`}
                   />
@@ -265,7 +265,7 @@ export const OrderForm: React.FC = () => {
                     name="governorate"
                     value={formData.governorate}
                     onChange={handleChange}
-                    className="w-full pr-11 pl-4 py-3 bg-slate-50 rounded-xl border border-slate-200 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all appearance-none cursor-pointer"
+                    className="w-full pr-11 pl-4 py-3.5 bg-slate-50 rounded-xl border border-slate-200 text-slate-900 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all appearance-none cursor-pointer"
                   >
                     {governorates.map((gov) => (
                       <option key={gov} value={gov}>
@@ -288,7 +288,7 @@ export const OrderForm: React.FC = () => {
                   العنوان بالتفصيل (المنطقة، الشارع، رقم العمارة والشقة) <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <div className="absolute top-3.5 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
+                  <div className="absolute top-4 right-0 pr-3.5 flex items-center pointer-events-none text-slate-400">
                     <MapPin className="w-5 h-5" />
                   </div>
                   <input
@@ -298,7 +298,7 @@ export const OrderForm: React.FC = () => {
                     value={formData.address}
                     onChange={handleChange}
                     placeholder="مثال: مدينة نصر، شارع عباس العقاد، عمارة 15، شقة 4"
-                    className={`w-full pr-11 pl-4 py-3 bg-slate-50 rounded-xl border ${
+                    className={`w-full pr-11 pl-4 py-3.5 bg-slate-50 rounded-xl border ${
                       errors.address ? 'border-red-400 bg-red-50/30' : 'border-slate-200'
                     } text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600 focus:bg-white transition-all`}
                   />
@@ -316,16 +316,16 @@ export const OrderForm: React.FC = () => {
                 >
                   اختر الكمية والعرض المناسب <span className="text-red-500">*</span>
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   {quantityOptions.map((opt) => {
                     const isSelected = formData.quantity === opt.value;
                     return (
                       <label
                         key={opt.value}
-                        className={`relative flex flex-col p-4 rounded-xl border-2 cursor-pointer transition-all duration-200 ${
+                        className={`relative flex flex-col p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 ${
                           isSelected
-                            ? 'border-blue-600 bg-blue-50/50 shadow-sm'
-                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100/70'
+                            ? 'border-blue-600 bg-blue-50/60 shadow-sm'
+                            : 'border-slate-200 bg-slate-50 hover:bg-slate-100/80'
                         }`}
                       >
                         <input
@@ -356,12 +356,12 @@ export const OrderForm: React.FC = () => {
                 </div>
               </div>
 
-              {/* Submit Button */}
+              {/* Submit Button with Luxury CTA Glow-Up */}
               <div className="pt-3">
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-amber-500 hover:bg-amber-600 disabled:bg-amber-300 text-slate-950 font-black text-lg py-4 px-6 rounded-2xl shadow-lg shadow-amber-500/25 hover:shadow-xl hover:shadow-amber-500/35 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
+                  className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 disabled:opacity-60 text-slate-950 font-black text-lg py-4 px-6 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.6)] transition-all duration-300 transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 cursor-pointer disabled:cursor-not-allowed"
                 >
                   {isLoading ? (
                     <>

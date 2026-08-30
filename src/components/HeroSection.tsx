@@ -18,86 +18,77 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOrderClick }) => {
   };
 
   return (
-    <section className="pt-6 pb-12 px-4 sm:px-6 lg:px-8 max-w-4xl mx-auto">
-      <div className="flex flex-col items-center text-center">
-        {/* Brand Logo */}
-        <div className="flex justify-center items-center">
-          <img
-            src="/logo.png"
-            alt="NapZone Logo"
-            className="h-10 w-auto mb-4 object-contain drop-shadow-sm hover:scale-105 transition-transform duration-300"
-          />
-        </div>
-
+    <section className="bg-gradient-to-b from-slate-50 to-slate-100 pt-8 pb-16 px-4 sm:px-6 lg:px-8 border-b border-slate-200/60">
+      <div className="max-w-4xl mx-auto flex flex-col items-center text-center">
         {/* Social Proof Rating */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm font-semibold mb-4 shadow-sm">
+        <div className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-amber-50/80 border border-amber-200/80 text-amber-950 text-xs sm:text-sm font-semibold mb-5 shadow-sm backdrop-blur-xs">
           <div className="flex text-amber-500">
             {[...Array(5)].map((_, i) => (
-              <Star key={i} className="w-4 h-4 fill-amber-400 text-amber-400" />
+              <Star key={i} className="w-3.5 h-3.5 sm:w-4 sm:h-4 fill-amber-400 text-amber-400" />
             ))}
           </div>
           <span>تقييم 4.9/5 من أكثر من 1,200+ عميل</span>
         </div>
 
-        {/* Product Title */}
-        <h1 className="text-2xl sm:text-3xl md:text-4xl font-extrabold text-slate-900 leading-snug mb-4 tracking-tight">
+        {/* Product Title - Tighter and more elegant */}
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-black text-slate-900 tracking-tight leading-snug mb-4 max-w-3xl">
           وسادة الرقبة الطبية الميموري فوم <br className="hidden sm:inline" />
           <span className="text-blue-600">مع هودي حجب الضوء</span>
         </h1>
 
         {/* Product Short Description */}
-        <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed mb-6 font-medium">
+        <p className="text-base sm:text-lg text-slate-600 max-w-2xl leading-relaxed mb-8 font-medium">
           الحل الطبي المتكامل لآلام الرقبة أثناء السفر، العمل، أو الاسترخاء في المنزل. دعم 360 درجة للفقرات العنقية مع هودي واسع يعزلك عن الإضاءة والضوضاء لنوم عميق في أي مكان.
         </p>
 
-        {/* Hero Image Container */}
+        {/* Hero Image Container with Sleek Luxury Frame */}
         <div className="w-full max-w-md mx-auto mb-8 relative group">
-          <div className="absolute -inset-1.5 bg-gradient-to-r from-blue-600 to-amber-500 rounded-3xl blur opacity-25 group-hover:opacity-40 transition duration-500"></div>
-          <div className="relative overflow-hidden rounded-2xl shadow-xl border border-slate-100 bg-white">
+          <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/30 to-amber-500/30 rounded-[2.2rem] blur-xl opacity-30 group-hover:opacity-50 transition duration-500"></div>
+          <div className="relative overflow-hidden rounded-[2rem] shadow-2xl border border-slate-200/50 bg-white">
             <img
               src="/images/hero-placeholder.jpg"
               alt="NapZone Hero"
-              className="aspect-square object-cover rounded-2xl bg-slate-200 w-full"
+              className="aspect-square object-cover rounded-[2rem] bg-slate-200 w-full transform group-hover:scale-102 transition-transform duration-500"
             />
             {/* Overlay Badges */}
-            <div className="absolute top-3 right-3 bg-red-600 text-white font-bold text-xs sm:text-sm px-3 py-1 rounded-full shadow-lg flex items-center gap-1 animate-pulse">
+            <div className="absolute top-4 right-4 bg-red-600 text-white font-black text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-lg flex items-center gap-1 animate-pulse">
               <span>خصم 35%</span>
             </div>
-            <div className="absolute bottom-3 left-3 bg-slate-900/80 backdrop-blur-sm text-white text-xs px-3 py-1.5 rounded-lg flex items-center gap-1.5">
+            <div className="absolute bottom-4 left-4 bg-slate-950/85 backdrop-blur-md text-white text-xs px-3.5 py-2 rounded-xl flex items-center gap-2 border border-slate-700/50 shadow-md">
               <ShieldCheck className="w-4 h-4 text-emerald-400" />
-              <span>ميموري فوم طبي 100%</span>
+              <span className="font-semibold">ميموري فوم طبي 100%</span>
             </div>
           </div>
         </div>
 
-        {/* Pricing Block */}
-        <div className="w-full max-w-md bg-white p-5 rounded-2xl border-2 border-blue-100 shadow-sm mb-6">
+        {/* High-Contrast "Luxury" Pricing Box */}
+        <div className="w-full max-w-md bg-slate-900 text-white rounded-2xl p-6 shadow-xl border border-slate-800 mb-6">
           <div className="flex items-center justify-between gap-4">
             <div className="text-right">
-              <span className="text-xs sm:text-sm text-slate-500 block font-medium">السعر الحالي الخاص:</span>
+              <span className="text-xs sm:text-sm text-slate-400 block font-medium mb-1">السعر الحالي الخاص:</span>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl sm:text-4xl font-black text-blue-600">490</span>
-                <span className="text-base sm:text-lg font-bold text-slate-700">ج.م</span>
+                <span className="text-3xl sm:text-4xl font-black text-amber-400">490</span>
+                <span className="text-base sm:text-lg font-bold text-slate-300">ج.م</span>
               </div>
             </div>
 
-            <div className="text-left border-r-2 border-slate-100 pr-4">
-              <span className="text-xs text-slate-400 block font-medium">بدلاً من</span>
-              <span className="text-lg sm:text-xl font-bold text-slate-400 line-through">
+            <div className="text-left border-r border-slate-700/80 pr-5">
+              <span className="text-xs text-slate-400 block font-medium mb-0.5">بدلاً من</span>
+              <span className="text-lg sm:text-xl font-bold text-slate-500 line-through">
                 750 ج.م
               </span>
-              <span className="block text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded mt-0.5">
+              <span className="inline-block text-xs font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-500/30 px-2.5 py-0.5 rounded-md mt-1">
                 وفر 260 ج.م
               </span>
             </div>
           </div>
         </div>
 
-        {/* Primary CTA Button */}
+        {/* CTA Button "Glow-up" */}
         <div className="w-full max-w-md space-y-3">
           <button
             onClick={scrollToOrder}
-            className="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-lg sm:text-xl py-4 px-8 rounded-2xl shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40 hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 flex items-center justify-center gap-2 group cursor-pointer"
+            className="w-full bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-black text-lg sm:text-xl py-4 px-8 rounded-2xl shadow-[0_0_20px_rgba(245,158,11,0.3)] hover:shadow-[0_0_25px_rgba(245,158,11,0.6)] transition-all duration-300 transform hover:-translate-y-1 active:translate-y-0 flex items-center justify-center gap-2 group cursor-pointer"
           >
             <span>اطلب الآن</span>
             <span className="text-2xl group-hover:scale-125 transition-transform duration-200">⚡</span>
