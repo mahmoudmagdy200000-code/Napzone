@@ -44,11 +44,11 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ onOrderClick }) => {
         {/* Hero Image Container with Sleek Luxury Frame */}
         <div className="w-full max-w-md mx-auto mb-8 relative group">
           <div className="absolute -inset-2 bg-gradient-to-r from-blue-600/30 to-amber-500/30 rounded-[2.2rem] blur-xl opacity-30 group-hover:opacity-50 transition duration-500"></div>
-          <div className="relative overflow-hidden rounded-[2rem] shadow-2xl border border-slate-200/50 bg-white">
+          <div className="relative overflow-hidden rounded-[2rem] shadow-2xl border border-slate-800/80 bg-slate-950">
             <img
               src="/images/hero-placeholder.jpg"
-              alt="NapZone Hero"
-              className="aspect-square object-cover rounded-[2rem] bg-slate-200 w-full transform group-hover:scale-102 transition-transform duration-500"
+              alt="وسادة الرقبة الطبية الميموري فوم مع هودي حجب الضوء - NapZone"
+              className="aspect-[3/4] object-cover rounded-[2rem] bg-slate-950 w-full transform group-hover:scale-105 transition-transform duration-700"
             />
             {/* Overlay Badges */}
             <div className="absolute top-4 right-4 bg-red-600 text-white font-black text-xs sm:text-sm px-3.5 py-1 rounded-full shadow-lg flex items-center gap-1 animate-pulse">
