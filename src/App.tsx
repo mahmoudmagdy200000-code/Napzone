@@ -1,36 +1,235 @@
-import React from 'react';
-import { UrgencyBar } from './components/UrgencyBar';
-import { Navbar } from './components/Navbar';
-import { HeroSection } from './components/HeroSection';
-import { FeaturesSection } from './components/FeaturesSection';
-import { OrderForm } from './components/OrderForm';
-import { Footer } from './components/Footer';
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, ArrowRight, Check, Instagram, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import type { CartLine, Catalog, ConfirmedOrder, Product, ProductVariant } from './types';
+import { GOVERNORATES, formatPrice } from './types';
+import { fetchCatalog, resolveCart } from './lib/catalog';
 
-export const App: React.FC = () => {
-  return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col selection:bg-blue-600 selection:text-white" dir="rtl">
-      {/* 1. Urgency Announcement Bar */}
-      <UrgencyBar />
+type Language = 'ar' | 'en';
+type Customer = {name:string; phone:string; governorate:string; address:string; notes:string; accepted:boolean};
+type Status = 'idle' | 'submitting' | 'success' | 'error';
+const initialCustomer: Customer = {name:'',phone:'',governorate:'',address:'',notes:'',accepted:false};
+const validPhone = (value:string) => /^01[0125]\d{8}$/.test(value.replace(/[\s-]/g,''));
+const label = (lang:Language, ar:string, en:string) => lang === 'ar' ? ar : en;
 
-      {/* 2. Dedicated Glassmorphism Sticky Navbar with Centered Logo */}
-      <Navbar />
+function Photo({src,name,className='',placeholder='THE ZOKI EDIT'}:{src?:string;name:string;className?:string;placeholder?:string}) {
+  const [failed,setFailed] = useState(false);
+  useEffect(()=>setFailed(false),[src]);
+  return src&&!failed ?
+    <img src={src} alt={name} className={'w-full h-full object-cover '+className} loading="lazy" onError={()=>setFailed(true)}/> :
+    <div className={'photo-fallback w-full h-full flex flex-col items-center justify-center text-center '+className} role="img" aria-label={'صورة ' + name + ' لم تُرفع بعد'}>
+      <span className="fallback-top">{placeholder}</span>
+      <span className="fallback-name">{name}</span>
+      <span className="fallback-bottom">PRODUCT IMAGE / COMING SOON</span>
+    </div>;
+}
+const Logo = () => (
+  <a href="#top" className="logo-slot" aria-label="Zoki — الصفحة الرئيسية">
+    {/* Replace this blank reserved area with the user-supplied Zoki logo once its image asset is available. */}
+    <span className="sr-only">Zoki</span>
+  </a>
+);
 
-      {/* Main Content Sections */}
-      <main className="flex-grow">
-        {/* 3. Premium Hero Section with High-Contrast Pricing Box & Glowing CTA */}
-        <HeroSection />
+export default function App() {
+  const [lang,setLang] = useState<Language>('ar');
+  const [catalog,setCatalog] = useState<Catalog>({products:[],shipping:{}});
+  const [demo,setDemo] = useState(true);
+  const [loading,setLoading] = useState(true);
+  const [selected,setSelected] = useState<Product|null>(null);
+  const [sku,setSku] = useState('');
+  const [imageIndex,setImageIndex] = useState(0);
+  const [cart,setCart] = useState<CartLine[]>([]);
+  const [cartOpen,setCartOpen] = useState(false);
+  const [checkoutOpen,setCheckoutOpen] = useState(false);
+  const [customer,setCustomer] = useState<Customer>(initialCustomer);
+  const [status,setStatus] = useState<Status>('idle');
+  const [confirmation,setConfirmation] = useState<ConfirmedOrder|null>(null);
+  const [error,setError] = useState('');
+  const [menuOpen,setMenuOpen] = useState(false);
+  const [checkoutKey,setCheckoutKey] = useState('');
 
-        {/* 4. Refined Features Section with Soft-Shadow Cards */}
-        <FeaturesSection />
+  const refresh = async () => {
+    setLoading(true);
+    const result = await fetchCatalog();
+    setCatalog(result.catalog);setDemo(result.demo);setLoading(false);
+  };
+  useEffect(()=>{void refresh();},[]);
+  useEffect(()=>{
+    const escape=(e:KeyboardEvent)=>{
+      if(e.key==='Escape'){setSelected(null);setCartOpen(false);setCheckoutOpen(false);setMenuOpen(false);}
+    };
+    document.addEventListener('keydown',escape);
+    return ()=>document.removeEventListener('keydown',escape);
+  },[]);
+  useEffect(()=>{
+    document.body.style.overflow=(selected||cartOpen||checkoutOpen||menuOpen)?'hidden':'';
+    return ()=>{document.body.style.overflow='';};
+  },[selected,cartOpen,checkoutOpen,menuOpen]);
 
-        {/* 5. Checkout / Order Form Section */}
-        <OrderForm />
-      </main>
+  const products = useMemo(()=>catalog.products.filter(p=>p.variants.length>0),[catalog]);
+  const cartLines = useMemo(()=>resolveCart(cart,products),[cart,products]);
+  const cartCount = cart.reduce((n,line)=>n+line.quantity,0);
+  const subtotal = cartLines.reduce((n,line)=>n+line.product.price*line.quantity,0);
+  const rate = customer.governorate && typeof catalog.shipping[customer.governorate]==='number'
+    ? catalog.shipping[customer.governorate] : null;
+  const chosen = selected?.variants.find(v=>v.sku===sku);
+  const changeCart=(value:string,delta:number)=>{
+    const variant=products.flatMap(p=>p.variants).find(v=>v.sku===value);
+    if(!variant)return;
+    setCart(previous=>{
+      const existing=previous.find(line=>line.sku===value)?.quantity||0;
+      const next=Math.max(0,Math.min(variant.stock,existing+delta));
+      return next===0 ? previous.filter(line=>line.sku!==value) :
+        existing===0?[...previous,{sku:value,quantity:next}]:
+          previous.map(line=>line.sku===value?{...line,quantity:next}:line);
+    });
+  };
+  const showProduct=(product:Product)=>{
+    setSelected(product);setSku(product.variants.find(v=>v.stock>0)?.sku||'');setImageIndex(0);
+  };
+  const checkout=()=>{
+    if(demo||!cartLines.length)return;
+    setCartOpen(false);setCheckoutOpen(true);setStatus('idle');setError('');
+    setCheckoutKey(crypto.randomUUID());
+  };
+  const submit=async(e:React.FormEvent)=>{
+    e.preventDefault();
+    if(status==='submitting'||demo)return;
+    if(customer.name.trim().length<3){setError('برجاء كتابة الاسم بالكامل.');return;}
+    if(!validPhone(customer.phone)){setError('برجاء كتابة رقم موبايل مصري صحيح.');return;}
+    if(!customer.governorate || customer.address.trim().length<10){setError('برجاء إدخال المحافظة والعنوان بالتفصيل.');return;}
+    if(rate===null){setError('مصاريف الشحن لهذه المحافظة لم تُحدد بعد.');return;}
+    if(!customer.accepted){setError('برجاء الموافقة على سياسة الطلب والخصوصية.');return;}
+    setError('');setStatus('submitting');
+    try{
+      const response=await fetch('/api/order',{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({idempotencyKey:checkoutKey,
+          customer:{name:customer.name.trim(),phone:customer.phone.replace(/[\s-]/g,''),governorate:customer.governorate,address:customer.address.trim(),notes:customer.notes.trim()},
+          lines:cart.map(line=>({sku:line.sku,quantity:line.quantity}))})});
+      const result:unknown=await response.json();
+      if(!response.ok || !result || typeof result!=='object' || !('orderId' in result) || typeof result.orderId!=='string')
+        throw new Error(result && typeof result==='object' && 'error' in result && typeof result.error==='string'?result.error:'تعذر تسجيل الطلب. برجاء المحاولة مرة أخرى.');
+      setConfirmation(result as ConfirmedOrder);setCart([]);setStatus('success');
+      void refresh();
+    }catch(e){setError(e instanceof Error?e.message:'تعذر تسجيل الطلب.');setStatus('error');}
+  };
 
-      {/* 6. Trust Badges and Footer */}
-      <Footer />
-    </div>
-  );
-};
+  return <div id="top" dir={lang==='ar'?'rtl':'ltr'} lang={lang} className="min-h-screen bg-[#faf9f6] text-[#191919]">
+    <div className="announcement">ZOKI / {label(lang,'تفاصيل صغيرة، حضور مختلف','SMALL DETAILS, BOLD PERSONALITY')}</div>
+    <header className="top-header">
+      <div className="site-shell nav-grid">
+        <div className="nav-start">
+          <button className="icon-button md:hidden" aria-label="القائمة" onClick={()=>setMenuOpen(true)}><Menu size={21}/></button>
+          <nav className="hidden md:flex nav-links"><a href="#collection">{label(lang,'المجموعة','Collection')}</a><a href="#story">{label(lang,'عن البراند','Our story')}</a></nav>
+        </div>
+        <Logo/>
+        <div className="nav-end">
+          <button className="language-button" onClick={()=>setLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'EN':'عربي'}</button>
+          <button className="icon-button cart-icon" onClick={()=>setCartOpen(true)} aria-label="سلة المشتريات"><ShoppingBag size={22}/>{cartCount>0&&<span className="cart-bubble">{cartCount}</span>}</button>
+        </div>
+      </div>
+    </header>
+    {demo&&<div className="preview-warning" role="status">{label(lang,'نسخة تجريبية — المنتجات والأسعار توضيحية، والطلبات معطّلة لحين تفعيل Google Sheets.','Preview only — sample catalog, checkout disabled until Google Sheets is configured.')}</div>}
+    <main>
+      <section className="site-shell hero">
+        <div className="hero-text">
+          <span className="eyebrow">THE ZOKI EDIT / 01</span>
+          <h1>{label(lang,'ستايل صغير،','Little looks,')}<br/><em>{label(lang,'شخصية كبيرة.','big character.')}</em></h1>
+          <p>{label(lang,'مجموعة ملابس أطفال بتفاصيل مختلفة، وخطوط عصرية، وحركة مريحة لكل يوم.','Contemporary kidswear with beautiful details and room to move.')}</p>
+          <a href="#collection" className="primary-link">{label(lang,'اكتشف المجموعة','Explore collection')}{lang==='ar'?<ArrowLeft size={18}/>:<ArrowRight size={18}/>}</a>
+          <span className="hero-caption">NEW COLLECTION — ZOKI KIDSWEAR</span>
+        </div>
+        <div className="hero-image"><Photo name="ZOKI" placeholder="KIDSWEAR / THE FIRST EDIT" src={products.find(p=>p.featured)?.images[0]}/><span className="hero-image-caption">ZOKI / 2026</span></div>
+      </section>
+      <div className="service-band"><div className="site-shell service-items">
+        <span><Truck size={17}/>{label(lang,'توصيل للمحافظات المتاحة','Delivery to supported areas')}</span>
+        <span><Check size={17}/>{label(lang,'مقاسات متعددة','Multiple sizes')}</span>
+        <span><ShoppingBag size={17}/>{label(lang,'موديلات متعددة في أوردر واحد','Multiple styles in one order')}</span>
+      </div></div>
+      <section className="site-shell collection" id="collection">
+        <div className="section-heading"><div><span className="eyebrow">THE COLLECTION</span><h2>{label(lang,'مختارات Zoki','The Zoki edit')}</h2></div><span className="collection-meta">{String(products.length).padStart(2,'0')} / STYLES</span></div>
+        {loading?<p className="empty">جاري تحميل المجموعة...</p>:products.length===0?<p className="empty">لا توجد موديلات متاحة حاليًا.</p>:
+          <div className="product-grid">{products.map((product,index)=><article className="product" key={product.id}>
+            <button className="product-image" onClick={()=>showProduct(product)} aria-label={'تفاصيل '+product.name}>
+              <Photo src={product.images[0]} name={product.name}/>
+              <span className="image-index">{String(index+1).padStart(2,'0')}</span>
+              <span className="quick-action">{label(lang,'عرض الموديل','VIEW STYLE')}</span>
+            </button>
+            <div className="product-meta"><div><h3>{product.name}</h3><p>{product.subtitle}</p></div><strong>{formatPrice(product.price)}</strong></div>
+            <button className="product-action" onClick={()=>showProduct(product)}>{label(lang,'اختار المقاس','Choose size')}{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button>
+          </article>)}</div>}
+      </section>
+      <section id="story" className="story"><div className="site-shell story-content">
+        <span className="eyebrow">THE ZOKI WAY</span>
+        <h2>{label(lang,'مش مجرد لبس.','A little more')}<br/><em>{label(lang,'دي شخصيتهم.','personality.')}</em></h2>
+        <p>{label(lang,'Zoki بتختار ستايلات مختلفة للأطفال، فيها اهتمام بالتفاصيل ومساحة للراحة والحركة.','Zoki curates expressive kidswear with thoughtful details and effortless silhouettes.')}</p>
+        <a href="#collection" className="underlined-link">{label(lang,'شوف المجموعة','Shop the edit')}</a>
+      </div></section>
+      <section className="site-shell service-footer"><div><Truck size={26}/><h3>{label(lang,'التوصيل','Shipping')}</h3><p>{label(lang,'مصاريف الشحن بتظهر بعد اختيار المحافظة في السلة.','Shipping is calculated at checkout.')}</p></div>
+        <div><ShoppingBag size={26}/><h3>{label(lang,'الدفع عند الاستلام','Cash on delivery')}</h3><p>{label(lang,'هنراجع توافر الطلب ونتواصل معاك لتأكيده.','We contact you to confirm availability and delivery.')}</p></div>
+        <div><Check size={26}/><h3>{label(lang,'الاستبدال والاسترجاع','Returns and exchanges')}</h3><p>{label(lang,'تطبق سياسة الاستبدال والاسترجاع وحقوق المستهلك المصرية.','Returns are handled under the published policy and applicable law.')}</p></div>
+      </section>
+    </main>
+    <footer className="site-footer"><div className="site-shell footer-grid"><div><strong>ZOKI</strong><p>CONTEMPORARY KIDSWEAR</p></div><div><a href="#collection">COLLECTION</a><a href="#story">ABOUT</a><a href="mailto:hello@example.invalid" className="hidden">CONTACT</a></div><span>© {new Date().getFullYear()} ZOKI</span></div></footer>
 
-export default App;
+    {menuOpen&&<div className="modal-backdrop" onMouseDown={()=>setMenuOpen(false)}><aside className="drawer" role="dialog" aria-modal="true" aria-label="القائمة" onMouseDown={e=>e.stopPropagation()}>
+      <div className="drawer-header"><strong>ZOKI</strong><button className="icon-button" onClick={()=>setMenuOpen(false)}><X/></button></div>
+      <a href="#collection" onClick={()=>setMenuOpen(false)} className="menu-link">المجموعة</a><a href="#story" onClick={()=>setMenuOpen(false)} className="menu-link">عن Zoki</a>
+    </aside></div>}
+
+    {selected&&<div className="modal-backdrop" onMouseDown={()=>setSelected(null)}>
+      <div className="product-dialog" role="dialog" aria-modal="true" aria-label={'تفاصيل '+selected.name} onMouseDown={e=>e.stopPropagation()}>
+        <button className="close-floating" aria-label="إغلاق" onClick={()=>setSelected(null)}><X size={21}/></button>
+        <div className="dialog-image"><Photo src={selected.images[imageIndex]} name={selected.name}/></div>
+        <div className="dialog-details">
+          <span className="eyebrow">ZOKI / {selected.id}</span><h2>{selected.name}</h2><p>{selected.subtitle}</p>
+          <strong className="dialog-price">{formatPrice(selected.price)}</strong>
+          <p className="dialog-copy">{selected.description}</p>
+          {selected.material&&<p className="dialog-copy">الخامة: {selected.material}</p>}
+          {selected.images.length>1&&<div className="thumbnail-strip">{selected.images.map((image,index)=><button key={image} className={index===imageIndex?'selected':''} onClick={()=>setImageIndex(index)}><img src={image} alt={'صورة '+(index+1)}/></button>)}</div>}
+          <label className="field-label" htmlFor="variant">اللون والمقاس</label>
+          <select id="variant" className="field" value={sku} onChange={e=>setSku(e.target.value)}>
+            <option value="">اختر اللون والمقاس</option>
+            {selected.variants.map(v=><option key={v.sku} value={v.sku} disabled={v.stock<=0}>{v.color} — {v.size}{v.stock<=0?' (غير متاح)':''}</option>)}
+          </select>
+          <button className="black-action" disabled={!chosen||chosen.stock<=0} onClick={()=>{if(sku){changeCart(sku,1);setSelected(null);setCartOpen(true);}}}>
+            <ShoppingBag size={18}/>{label(lang,'أضف للسلة','Add to bag')}
+          </button>
+          <p className="fine-print">المقاسات المتاحة تُحدَّث من بيانات المخزون عند تفعيل الربط.</p>
+        </div>
+      </div>
+    </div>}
+
+    {cartOpen&&<div className="modal-backdrop" onMouseDown={()=>setCartOpen(false)}><aside className="drawer" role="dialog" aria-modal="true" aria-label="سلة المشتريات" onMouseDown={e=>e.stopPropagation()}>
+      <div className="drawer-header"><div><span className="eyebrow">YOUR BAG</span><h2>{label(lang,'سلة المشتريات','Your bag')} ({cartCount})</h2></div><button className="icon-button" onClick={()=>setCartOpen(false)} aria-label="إغلاق"><X/></button></div>
+      <div className="drawer-body">{cartLines.length===0?<div className="cart-empty"><ShoppingBag size={35}/><p>السلة فاضية حاليًا</p><button className="underlined-link" onClick={()=>setCartOpen(false)}>شوف المجموعة</button></div>:
+        cartLines.map(line=><div className="cart-row" key={line.sku}><div className="cart-thumb"><Photo src={line.product.images[0]} name={line.product.name}/></div>
+          <div className="cart-row-info"><strong>{line.product.name}</strong><p>{line.variant.color} / {line.variant.size}</p><span>{formatPrice(line.product.price*line.quantity)}</span>
+            <div className="quantity-stepper"><button onClick={()=>changeCart(line.sku,-1)} aria-label="تقليل"><Minus size={14}/></button><span>{line.quantity}</span><button onClick={()=>changeCart(line.sku,1)} disabled={line.quantity>=line.variant.stock} aria-label="زيادة"><Plus size={14}/></button></div>
+          </div><button className="remove-line" onClick={()=>changeCart(line.sku,-line.quantity)} aria-label="حذف"><Trash2 size={17}/></button>
+        </div>)}</div>
+      <div className="drawer-bottom"><div className="summary-line"><span>الإجمالي قبل الشحن</span><strong>{formatPrice(subtotal)}</strong></div><p className="fine-print">الشحن يُحسب حسب المحافظة قبل تأكيد الطلب.</p>
+        {demo&&<p className="inline-warning">الطلبات غير مفعّلة في النسخة التجريبية.</p>}
+        <button className="black-action" disabled={!cartLines.length||demo} onClick={checkout}>إتمام الطلب <ArrowLeft size={18}/></button>
+      </div>
+    </aside></div>}
+
+    {checkoutOpen&&<div className="modal-backdrop" onMouseDown={()=>status==='submitting'?null:setCheckoutOpen(false)}><aside className="drawer checkout-drawer" role="dialog" aria-modal="true" aria-label="إتمام الطلب" onMouseDown={e=>e.stopPropagation()}>
+      <div className="drawer-header"><h2>إتمام الطلب</h2><button className="icon-button" onClick={()=>setCheckoutOpen(false)} disabled={status==='submitting'} aria-label="إغلاق"><X/></button></div>
+      {status==='success'&&confirmation?<div className="success-panel"><Check size={48}/><h2>تم تسجيل الطلب بنجاح</h2><p>رقم الطلب: <strong>{confirmation.orderId}</strong></p><p>طلبك في انتظار التأكيد. هنراجع المقاسات ونتواصل معاك.</p><button className="black-action" onClick={()=>{setCheckoutOpen(false);setCustomer(initialCustomer);}}>العودة للمجموعة</button></div>:
+      <form className="checkout-form" onSubmit={submit}>
+        <div className="field-stack"><label>الاسم بالكامل<input className="field" required minLength={3} value={customer.name} onChange={e=>setCustomer({...customer,name:e.target.value})} autoComplete="name"/></label>
+          <label>رقم الموبايل<input className="field" required dir="ltr" inputMode="tel" type="tel" value={customer.phone} onChange={e=>setCustomer({...customer,phone:e.target.value})} placeholder="01XXXXXXXXX" autoComplete="tel"/></label>
+          <label>المحافظة<select className="field" required value={customer.governorate} onChange={e=>setCustomer({...customer,governorate:e.target.value})}><option value="">اختر المحافظة</option>{GOVERNORATES.map(g=><option value={g} key={g}>{g}</option>)}</select></label>
+          <label>العنوان بالتفصيل<textarea className="field" required minLength={10} rows={3} value={customer.address} onChange={e=>setCustomer({...customer,address:e.target.value})}/></label>
+          <label>ملاحظات إضافية (اختياري)<textarea className="field" rows={2} maxLength={250} value={customer.notes} onChange={e=>setCustomer({...customer,notes:e.target.value})}/></label></div>
+        <div className="checkout-summary"><div className="summary-line"><span>المنتجات</span><strong>{formatPrice(subtotal)}</strong></div>
+          <div className="summary-line"><span>الشحن</span><strong>{rate===null?'يُحدد بعد اختيار المحافظة':formatPrice(rate)}</strong></div>
+          <div className="summary-line summary-total"><span>الإجمالي</span><strong>{rate===null?'—':formatPrice(subtotal+rate)}</strong></div></div>
+        <label className="policy-check"><input type="checkbox" checked={customer.accepted} onChange={e=>setCustomer({...customer,accepted:e.target.checked})}/><span>أوافق على استخدام بياناتي لتأكيد الطلب والتوصيل، وعلى سياسة الاستبدال والاسترجاع المعروضة قبل الإطلاق.</span></label>
+        {error&&<p role="alert" className="inline-warning">{error}</p>}
+        <button className="black-action" type="submit" disabled={status==='submitting'||rate===null}>{status==='submitting'?'جاري تسجيل الطلب...':'تأكيد الطلب — الدفع عند الاستلام'}</button>
+        <p className="fine-print">لا يظهر تأكيد نجاح إلا بعد تسجيل الطلب في النظام.</p>
+      </form>}
+    </aside></div>}
+  </div>;
+}
