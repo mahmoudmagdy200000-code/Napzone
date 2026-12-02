@@ -29,7 +29,7 @@ export async function fetchCatalog(): Promise<CatalogResult> {
         shipping: candidate.shipping && typeof candidate.shipping === 'object'
           ? candidate.shipping : {}
       },
-      demo:false
+      demo: (candidate as Partial<Catalog> & {checkoutEnabled?:boolean}).checkoutEnabled!==true
     };
   } catch {
     return {
