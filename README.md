@@ -22,6 +22,7 @@ Two separate Google Sheets have already been created:
    - `ZOKI_CATALOG_SHEET_ID=1j6OQNl7C8prteXQ6vxjM7VZO4qWXvKc8Z_YwALhheSc`
    - `ZOKI_ORDERS_SHEET_ID=1Ze4Sez7v6CHrb04GxrqLYuyOnLvPdgJfqw-NlE9OWuE`
    - `GOOGLE_SERVICE_ACCOUNT_JSON` as **encrypted/sensitive server environment variable**, never in source or client-side Vite variables.
+   - `ZOKI_CHECKOUT_ENABLED=true` **only after** confirming the private Orders sheet receives orders correctly, product details are verified, legal policies are published, and basic rate limiting is configured. Default is OFF.
 4. Redeploy and test `/api/catalog` and `/api/order`. Only set `Active=TRUE` for verified products/variants with accurate price, stock and shipment fees. Add production anti-bot/rate limiting and privacy/return policy before accepting customer orders.
 
 The API validates SKU, quantity, price and available stock on the server and stores orders in private Google Sheets. **This is not an atomic stock-reservation or order-payment system.** Each order is PENDING_CONFIRMATION until someone checks stock and phones the customer. Concurrent requests may exceed stock unless staff reserve quantities or proper transactional inventory is added.
