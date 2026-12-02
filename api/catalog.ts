@@ -3,6 +3,6 @@ import { ApiError, noStore } from './_sheets';
 export default async function handler(req:any,res:any){
   noStore(res);
   if(req.method!=='GET')return res.status(405).json({error:'Method not allowed'});
-  try{return res.status(200).json(await getCatalog());}
+  try{return res.status(200).json({...await getCatalog(),checkoutEnabled:process.env.ZOKI_CHECKOUT_ENABLED==='true'});}
   catch(error){return res.status(error instanceof ApiError?error.status:503).json({error:'Catalog unavailable'});}
 }
