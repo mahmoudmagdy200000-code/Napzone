@@ -127,7 +127,7 @@ export default function App() {
         </div>
       </div>
     </header>
-    {demo&&<div className="preview-warning" role="status">{label(lang,'نسخة تجريبية — المنتجات والأسعار توضيحية، والطلبات معطّلة لحين تفعيل Google Sheets.','Preview only — sample catalog, checkout disabled until Google Sheets is configured.')}</div>}
+    {demo&&<div className="preview-warning" role="status">{label(lang,'وضع المعاينة — استقبال الطلبات غير مفعّل. تأكد من الأسعار والصور والمقاسات قبل الإطلاق.','Preview mode — checkout disabled until store setup and product verification are complete.')}</div>}
     <main>
       <section className="site-shell hero">
         <div className="hero-text">
