@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Instagram, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import type { CartLine, Catalog, ConfirmedOrder, Product, ProductVariant } from './types';
+import { ArrowLeft, ArrowRight, Check, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import type { CartLine, Catalog, ConfirmedOrder, Product } from './types';
 import { GOVERNORATES, formatPrice } from './types';
 import { fetchCatalog, resolveCart } from './lib/catalog';
 
@@ -24,8 +24,7 @@ function Photo({src,name,className='',placeholder='THE ZOKI EDIT'}:{src?:string;
 }
 const Logo = () => (
   <a href="#top" className="logo-slot" aria-label="Zoki — الصفحة الرئيسية">
-    {/* Replace this blank reserved area with the user-supplied Zoki logo once its image asset is available. */}
-    <span className="sr-only">Zoki</span>
+    <img src="/zoki-logo.svg" alt="ZOKI KIDS" />
   </a>
 );
 
@@ -169,7 +168,7 @@ export default function App() {
         <div><Check size={26}/><h3>{label(lang,'الاستبدال والاسترجاع','Returns and exchanges')}</h3><p>{label(lang,'تطبق سياسة الاستبدال والاسترجاع وحقوق المستهلك المصرية.','Returns are handled under the published policy and applicable law.')}</p></div>
       </section>
     </main>
-    <footer className="site-footer"><div className="site-shell footer-grid"><div><strong>ZOKI</strong><p>CONTEMPORARY KIDSWEAR</p></div><div><a href="#collection">COLLECTION</a><a href="#story">ABOUT</a><a href="mailto:hello@example.invalid" className="hidden">CONTACT</a></div><span>© {new Date().getFullYear()} ZOKI</span></div></footer>
+    <footer className="site-footer"><div className="site-shell footer-grid"><div><strong>ZOKI</strong><p>CONTEMPORARY KIDSWEAR</p></div><div><a href="#collection">COLLECTION</a><a href="#story">ABOUT</a></div><span>© {new Date().getFullYear()} ZOKI</span></div></footer>
 
     {menuOpen&&<div className="modal-backdrop" onMouseDown={()=>setMenuOpen(false)}><aside className="drawer" role="dialog" aria-modal="true" aria-label="القائمة" onMouseDown={e=>e.stopPropagation()}>
       <div className="drawer-header"><strong>ZOKI</strong><button className="icon-button" onClick={()=>setMenuOpen(false)}><X/></button></div>
