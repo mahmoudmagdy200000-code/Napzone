@@ -1,0 +1,52 @@
+import type { Catalog, CartLine, Product, ResolvedCartLine } from '../types';
+import { demoCatalog } from '../data/demoProducts';
+
+export interface CatalogResult {
+  catalog: Catalog;
+  demo: boolean;
+  issue?: string;
+}
+
+function isProduct(input: unknown): input is Product {
+  if (!input || typeof input !== 'object') return false;
+  const item = input as Partial<Product>;
+  return typeof item.id === 'string' && typeof item.name === 'string'
+    && typeof item.price === 'number' && Number.isFinite(item.price)
+    && Array.isArray(item.variants) && Array.isArray(item.images);
+}
+
+export async function fetchCatalog(): Promise<CatalogResult> {
+  try {
+    const response = await fetch('/api/catalog', {cache:'no-store'});
+    if (!response.ok) throw new Error('Catalog service is unavailable');
+    const data: unknown = await response.json();
+    if (!data || typeof data !== 'object') throw new Error('Invalid catalog response');
+    const candidate = data as Partial<Catalog>;
+    if (!Array.isArray(candidate.products)) throw new Error('Missing products');
+    return {
+      catalog: {
+        products: candidate.products.filter(isProduct),
+        shipping: candidate.shipping && typeof candidate.shipping === 'object'
+          ? candidate.shipping : {}
+      },
+      demo: (candidate as Partial<Catalog> & {checkoutEnabled?:boolean}).checkoutEnabled!==true
+    };
+  } catch {
+    return {
+      catalog:demoCatalog, demo:true,
+      issue:'الكتالوج المعروض تجريبي لحين ربط Google Sheets. تسجيل الطلبات غير مفعّل.'
+    };
+  }
+}
+
+export function resolveCart(lines: CartLine[], products: Product[]): ResolvedCartLine[] {
+  const variants = new Map<string, {product:Product; variant:Product['variants'][number]}>();
+  products.forEach(product => product.variants.forEach(variant => {
+    variants.set(variant.sku, {product, variant});
+  }));
+  return lines.flatMap(line => {
+    const found = variants.get(line.sku);
+    if (!found || !Number.isInteger(line.quantity) || line.quantity < 1) return [];
+    return [{sku:line.sku, quantity:line.quantity, ...found}];
+  });
+}
