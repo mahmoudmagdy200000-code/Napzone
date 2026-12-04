@@ -30,6 +30,8 @@ const Logo = () => (
 
 export default function App() {
   const [lang,setLang] = useState<Language>('ar');
+  // Default to a safe teaser state until the store owner switches the build setting off.
+  const comingSoon = true;
   const [catalog,setCatalog] = useState<Catalog>({products:[],shipping:{}});
   const [demo,setDemo] = useState(true);
   const [loading,setLoading] = useState(true);
@@ -86,13 +88,13 @@ export default function App() {
     setSelected(product);setSku(product.variants.find(v=>v.stock>0)?.sku||'');setImageIndex(0);
   };
   const checkout=()=>{
-    if(demo||!cartLines.length)return;
+    if(comingSoon||demo||!cartLines.length)return;
     setCartOpen(false);setCheckoutOpen(true);setStatus('idle');setError('');
     setCheckoutKey(crypto.randomUUID());
   };
   const submit=async(e:React.FormEvent)=>{
     e.preventDefault();
-    if(status==='submitting'||demo)return;
+    if(status==='submitting'||comingSoon||demo)return;
     if(customer.name.trim().length<3){setError('برجاء كتابة الاسم بالكامل.');return;}
     if(!validPhone(customer.phone)){setError('برجاء كتابة رقم موبايل مصري صحيح.');return;}
     if(!customer.governorate || customer.address.trim().length<10){setError('برجاء إدخال المحافظة والعنوان بالتفصيل.');return;}
@@ -113,7 +115,12 @@ export default function App() {
   };
 
   return <div id="top" dir={lang==='ar'?'rtl':'ltr'} lang={lang} className="min-h-screen bg-[#faf9f6] text-[#191919]">
-    <div className="announcement">ZOKI / {label(lang,'تفاصيل صغيرة، حضور مختلف','SMALL DETAILS, BOLD PERSONALITY')}</div>
+    <div className="announcement" role="status">
+      <span className="announce-signal" aria-hidden="true"></span>
+      <span>ZOKI KIDS</span>
+      <span className="announce-divider" aria-hidden="true">/</span>
+      <span>{comingSoon ? label(lang,'قريبًا — الإطلاق خلال الأسبوع ده','COMING SOON — LAUNCHING THIS WEEK') : label(lang,'تفاصيل صغيرة، حضور مختلف','SMALL DETAILS, BOLD PERSONALITY')}</span>
+    </div>
     <header className="top-header">
       <div className="site-shell nav-grid">
         <div className="nav-start">
@@ -123,38 +130,41 @@ export default function App() {
         <Logo/>
         <div className="nav-end">
           <button className="language-button" onClick={()=>setLang(lang==='ar'?'en':'ar')}>{lang==='ar'?'EN':'عربي'}</button>
-          <button className="icon-button cart-icon" onClick={()=>setCartOpen(true)} aria-label="سلة المشتريات"><ShoppingBag size={22}/>{cartCount>0&&<span className="cart-bubble">{cartCount}</span>}</button>
+          {!comingSoon && <button className="icon-button cart-icon" onClick={()=>setCartOpen(true)} aria-label="سلة المشتريات"><ShoppingBag size={22}/>{cartCount>0&&<span className="cart-bubble">{cartCount}</span>}</button>}
         </div>
       </div>
     </header>
-    {demo&&<div className="preview-warning" role="status">{label(lang,'وضع المعاينة — استقبال الطلبات غير مفعّل. تأكد من الأسعار والصور والمقاسات قبل الإطلاق.','Preview mode — checkout disabled until store setup and product verification are complete.')}</div>}
+    {comingSoon ? <div className="preview-warning prelaunch-notice" role="status">{label(lang,'Zoki لسه بيجهّز أول مجموعة — تقدر تشوف الموديلات، والطلبات هتفتح مع الإطلاق.','The first Zoki collection is nearly here — explore the styles ahead of launch. Orders open when we launch.')}</div> : demo && <div className="preview-warning" role="status">{label(lang,'وضع المعاينة — استقبال الطلبات غير مفعّل.','Preview only — checkout is not active.')}</div>}
     <main>
       <section className="site-shell hero">
         <div className="hero-text">
-          <span className="eyebrow">THE ZOKI EDIT / 01</span>
+          {comingSoon && <div className="launch-flag"><span className="launch-signal" aria-hidden="true"></span><span>COMING SOON</span><span className="launch-flag-divider">/</span><span>{label(lang,'الإطلاق الأسبوع ده','LAUNCHING THIS WEEK')}</span></div>}
+          <span className="eyebrow">{comingSoon ? 'ZOKI KIDS / THE FIRST DROP' : 'THE ZOKI EDIT / 01'}</span>
           <h1>{label(lang,'ستايل صغير،','Little looks,')}<br/><em>{label(lang,'شخصية كبيرة.','big character.')}</em></h1>
-          <p>{label(lang,'مجموعة ملابس أطفال بتفاصيل مختلفة، وخطوط عصرية، وحركة مريحة لكل يوم.','Contemporary kidswear with beautiful details and room to move.')}</p>
-          <a href="#collection" className="primary-link">{label(lang,'اكتشف المجموعة','Explore collection')}{lang==='ar'?<ArrowLeft size={18}/>:<ArrowRight size={18}/>}</a>
-          <span className="hero-caption">NEW COLLECTION — ZOKI KIDSWEAR</span>
+          <p>{comingSoon ? label(lang,'استعدّوا لأول مجموعة من Zoki. تصميمات مختلفة، تفاصيل مميزة، وإطلاقنا خلال الأسبوع ده. اكتشفوا الموديلات قبل فتح الطلبات.','The first Zoki Kids collection is almost here. Discover expressive styles and standout details before we launch this week.') : label(lang,'مجموعة ملابس أطفال بتفاصيل مختلفة، وخطوط عصرية، وحركة مريحة لكل يوم.','Contemporary kidswear with beautiful details and room to move.')}</p>
+          <a href="#collection" className="primary-link">{comingSoon ? label(lang,'شوف الموديلات قبل الإطلاق','Preview the collection') : label(lang,'اكتشف المجموعة','Explore collection')}{lang==='ar'?<ArrowLeft size={18}/>:<ArrowRight size={18}/>}</a>
+          <span className="hero-caption">{comingSoon ? 'ZOKI / FIRST DROP / LAUNCHING THIS WEEK' : 'NEW COLLECTION — ZOKI KIDSWEAR'}</span>
         </div>
-        <div className="hero-image"><Photo name="ZOKI" placeholder="KIDSWEAR / THE FIRST EDIT" src={products.find(p=>p.featured)?.images[0]}/><span className="hero-image-caption">ZOKI / 2026</span></div>
+        <div className="hero-image"><Photo name="ZOKI" placeholder="KIDSWEAR / THE FIRST EDIT" src={products.find(p=>p.featured)?.images[0]}/><span className="hero-image-caption">ZOKI / 2026</span>{comingSoon&&<div className="hero-photo-stamp"><span>THE FIRST DROP</span><strong>COMING SOON</strong></div>}</div>
       </section>
+      {comingSoon ? <div className="launch-strip"><div className="site-shell launch-strip-inner"><span>01 / THE FIRST DROP</span><strong>{label(lang,'أول مجموعة من Zoki بتنزل الأسبوع ده','THE FIRST COLLECTION DROPS THIS WEEK')}</strong><span>COMING SOON</span></div></div> :
       <div className="service-band"><div className="site-shell service-items">
         <span><Truck size={17}/>{label(lang,'توصيل للمحافظات المتاحة','Delivery to supported areas')}</span>
         <span><Check size={17}/>{label(lang,'مقاسات متعددة','Multiple sizes')}</span>
         <span><ShoppingBag size={17}/>{label(lang,'موديلات متعددة في أوردر واحد','Multiple styles in one order')}</span>
-      </div></div>
+      </div></div>}
       <section className="site-shell collection" id="collection">
-        <div className="section-heading"><div><span className="eyebrow">THE COLLECTION</span><h2>{label(lang,'مختارات Zoki','The Zoki edit')}</h2></div><span className="collection-meta">{String(products.length).padStart(2,'0')} / STYLES</span></div>
+        <div className="section-heading"><div><span className="eyebrow">{comingSoon ? 'THE FIRST DROP / PREVIEW' : 'THE COLLECTION'}</span><h2>{comingSoon ? label(lang,'لمحة من أول مجموعة','A first look') : label(lang,'مختارات Zoki','The Zoki edit')}</h2></div><span className="collection-meta">{String(products.length).padStart(2,'0')} / STYLES</span></div>
         {loading?<p className="empty">جاري تحميل المجموعة...</p>:products.length===0?<p className="empty">لا توجد موديلات متاحة حاليًا.</p>:
           <div className="product-grid">{products.map((product,index)=><article className="product" key={product.id}>
             <button className="product-image" onClick={()=>showProduct(product)} aria-label={'تفاصيل '+product.name}>
               <Photo src={product.images[0]} name={product.name}/>
               <span className="image-index">{String(index+1).padStart(2,'0')}</span>
+              {comingSoon && <span className="product-soon-stamp">COMING SOON</span>}
               <span className="quick-action">{label(lang,'عرض الموديل','VIEW STYLE')}</span>
             </button>
-            <div className="product-meta"><div><h3>{product.name}</h3><p>{product.subtitle}</p></div><strong>{formatPrice(product.price)}</strong></div>
-            <button className="product-action" onClick={()=>showProduct(product)}>{label(lang,'اختار المقاس','Choose size')}{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button>
+            <div className="product-meta"><div><h3>{product.name}</h3><p>{product.subtitle}</p></div>{comingSoon?<span className="product-teaser-price">{label(lang,'قريبًا','COMING SOON')}</span>:<strong>{formatPrice(product.price)}</strong>}</div>
+            <button className="product-action" onClick={()=>showProduct(product)}>{comingSoon ? label(lang,'استكشف تفاصيل الموديل','Explore the look') : label(lang,'اختار المقاس','Choose size')}{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button>
           </article>)}</div>}
       </section>
       <section id="story" className="story"><div className="site-shell story-content">
@@ -163,10 +173,11 @@ export default function App() {
         <p>{label(lang,'Zoki بتختار ستايلات مختلفة للأطفال، فيها اهتمام بالتفاصيل ومساحة للراحة والحركة.','Zoki curates expressive kidswear with thoughtful details and effortless silhouettes.')}</p>
         <a href="#collection" className="underlined-link">{label(lang,'شوف المجموعة','Shop the edit')}</a>
       </div></section>
+      {comingSoon ? <section className="launch-footer"><div className="site-shell launch-footer-inner"><span className="eyebrow">ZOKI / COMING SOON</span><h2>{label(lang,'خليكم قريبين.','Stay close.')}</h2><p>{label(lang,'أول مجموعة بتوصل الأسبوع ده. تابعوا إطلاق Zoki Kids وكونوا أول ناس تشوف التشكيلة كاملة.','The first Zoki Kids collection launches this week. Get ready for the first drop.')}</p><a className="underlined-link" href="#collection">{label(lang,'شوف أول مجموعة','Preview the first drop')}</a></div></section> :
       <section className="site-shell service-footer"><div><Truck size={26}/><h3>{label(lang,'التوصيل','Shipping')}</h3><p>{label(lang,'مصاريف الشحن بتظهر بعد اختيار المحافظة في السلة.','Shipping is calculated at checkout.')}</p></div>
         <div><ShoppingBag size={26}/><h3>{label(lang,'الدفع عند الاستلام','Cash on delivery')}</h3><p>{label(lang,'هنراجع توافر الطلب ونتواصل معاك لتأكيده.','We contact you to confirm availability and delivery.')}</p></div>
         <div><Check size={26}/><h3>{label(lang,'الاستبدال والاسترجاع','Returns and exchanges')}</h3><p>{label(lang,'تطبق سياسة الاستبدال والاسترجاع وحقوق المستهلك المصرية.','Returns are handled under the published policy and applicable law.')}</p></div>
-      </section>
+      </section>}
     </main>
     <footer className="site-footer"><div className="site-shell footer-grid"><div><strong>ZOKI</strong><p>CONTEMPORARY KIDSWEAR</p></div><div><a href="#collection">COLLECTION</a><a href="#story">ABOUT</a></div><span>© {new Date().getFullYear()} ZOKI</span></div></footer>
 
@@ -181,10 +192,11 @@ export default function App() {
         <div className="dialog-image"><Photo src={selected.images[imageIndex]} name={selected.name}/></div>
         <div className="dialog-details">
           <span className="eyebrow">ZOKI / {selected.id}</span><h2>{selected.name}</h2><p>{selected.subtitle}</p>
-          <strong className="dialog-price">{formatPrice(selected.price)}</strong>
+          {comingSoon ? <strong className="dialog-price">COMING SOON</strong> : <strong className="dialog-price">{formatPrice(selected.price)}</strong>}
           <p className="dialog-copy">{selected.description}</p>
           {selected.material&&<p className="dialog-copy">الخامة: {selected.material}</p>}
           {selected.images.length>1&&<div className="thumbnail-strip">{selected.images.map((image,index)=><button key={image} className={index===imageIndex?'selected':''} onClick={()=>setImageIndex(index)}><img src={image} alt={'صورة '+(index+1)}/></button>)}</div>}
+          {comingSoon ? <div className="prelaunch-product-note"><span>FIRST DROP / THIS WEEK</span><p>{label(lang,'الموديل ده من أول مجموعة Zoki. المقاسات والطلب هيبقوا متاحين مع الإطلاق خلال الأسبوع ده.','This style is part of the first Zoki drop. Sizes and ordering become available when the collection launches this week.')}</p></div> : <>
           <label className="field-label" htmlFor="variant">اللون والمقاس</label>
           <select id="variant" className="field" value={sku} onChange={e=>setSku(e.target.value)}>
             <option value="">اختر اللون والمقاس</option>
@@ -194,6 +206,7 @@ export default function App() {
             <ShoppingBag size={18}/>{label(lang,'أضف للسلة','Add to bag')}
           </button>
           <p className="fine-print">المقاسات المتاحة تُحدَّث من بيانات المخزون عند تفعيل الربط.</p>
+          </>}
         </div>
       </div>
     </div>}
