@@ -31,7 +31,7 @@ const Logo = () => (
 export default function App() {
   const [lang,setLang] = useState<Language>('ar');
   // Default to a safe teaser state until the store owner switches the build setting off.
-  const comingSoon = import.meta.env.VITE_ZOKI_PRELAUNCH !== 'false';
+  const comingSoon = true;
   const [catalog,setCatalog] = useState<Catalog>({products:[],shipping:{}});
   const [demo,setDemo] = useState(true);
   const [loading,setLoading] = useState(true);
