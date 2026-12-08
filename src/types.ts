@@ -6,6 +6,16 @@ export interface ProductVariant {
   stock: number;
 }
 
+export interface ProductColorway {
+  id: string;
+  /** Exact color value used by inventory variants. */
+  color: string;
+  labelAr: string;
+  labelEn: string;
+  swatches: string[];
+  images: string[];
+}
+
 export interface Product {
   id: string;
   name: string;
@@ -17,6 +27,7 @@ export interface Product {
   featured: boolean;
   material?: string;
   images: string[];
+  colorways?: ProductColorway[];
   variants: ProductVariant[];
 }
 

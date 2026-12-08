@@ -1,5 +1,6 @@
 import type { Catalog, CartLine, Product, ResolvedCartLine } from '../types';
 import { demoCatalog } from '../data/demoProducts';
+import { withProductPresentation } from '../data/productPresentation';
 
 export interface CatalogResult {
   catalog: Catalog;
@@ -25,7 +26,7 @@ export async function fetchCatalog(): Promise<CatalogResult> {
     if (!Array.isArray(candidate.products)) throw new Error('Missing products');
     return {
       catalog: {
-        products: candidate.products.filter(isProduct),
+        products: candidate.products.filter(isProduct).map(withProductPresentation),
         shipping: candidate.shipping && typeof candidate.shipping === 'object'
           ? candidate.shipping : {}
       },
