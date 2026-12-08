@@ -1,4 +1,5 @@
 import type { Catalog, Product, ProductVariant } from '../src/types';
+import { storefrontProducts } from '../src/data/productPresentation';
 import { readCatalogRows } from './_sheets';
 const text = (value:unknown):string => String(value??'').trim();
 const active=(value:unknown)=>value===true || ['TRUE','YES','1'].includes(text(value).toUpperCase());
@@ -31,5 +32,5 @@ export async function getCatalog():Promise<Catalog> {
   });
   const shipping:Record<string,number>={};
   rows.shipping.slice(1).forEach(r=>{if(active(r[2])&&text(r[0])&&positiveNumber(r[1]))shipping[text(r[0])]=money(r[1]);});
-  return {products,shipping};
+  return {products:storefrontProducts(products),shipping};
 }

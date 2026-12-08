@@ -4,6 +4,7 @@ import type { CartLine, Catalog, ConfirmedOrder, Product, ProductColorway } from
 import { GOVERNORATES, formatPrice } from './types';
 import { fetchCatalog, resolveCart } from './lib/catalog';
 import ProductGallery from './components/ProductGallery';
+import { heroImage } from './data/productPresentation';
 
 type Language = 'ar' | 'en';
 type Customer = {name:string; phone:string; governorate:string; address:string; notes:string; accepted:boolean};
@@ -59,7 +60,7 @@ export default function App() {
 
   const refresh = async () => {
     setLoading(true);
-    const result = await fetchCatalog();
+    const result = await fetchCatalog(comingSoon);
     setCatalog(result.catalog);setDemo(result.demo);setLoading(false);
   };
   useEffect(()=>{void refresh();},[]);
@@ -179,7 +180,7 @@ export default function App() {
           <a href="#collection" className="primary-link">{comingSoon ? label(lang,'شوف الموديلات قبل الإطلاق','Preview the collection') : label(lang,'اكتشف المجموعة','Explore collection')}{lang==='ar'?<ArrowLeft size={18}/>:<ArrowRight size={18}/>}</a>
           <span className="hero-caption">{comingSoon ? 'ZOKI / FIRST DROP / LAUNCHING THIS WEEK' : 'NEW COLLECTION — ZOKI KIDSWEAR'}</span>
         </div>
-        <div className="hero-image"><Photo name="ZOKI" placeholder="KIDSWEAR / THE FIRST EDIT" src={products.find(p=>p.featured)?.images[0]}/><span className="hero-image-caption">ZOKI / 2026</span>{comingSoon&&<div className="hero-photo-stamp"><span>THE FIRST DROP</span><strong>COMING SOON</strong></div>}</div>
+        <div className="hero-image"><Photo name="ZOKI" placeholder="KIDSWEAR / THE FIRST EDIT" src={heroImage}/><span className="hero-image-caption">ZOKI / 2026</span>{comingSoon&&<div className="hero-photo-stamp"><span>THE FIRST DROP</span><strong>COMING SOON</strong></div>}</div>
       </section>
       {comingSoon ? <div className="launch-strip"><div className="site-shell launch-strip-inner"><span>01 / THE FIRST DROP</span><strong>{label(lang,'أول مجموعة من Zoki بتنزل الأسبوع ده','THE FIRST COLLECTION DROPS THIS WEEK')}</strong><span>COMING SOON</span></div></div> :
       <div className="service-band"><div className="site-shell service-items">
@@ -203,7 +204,7 @@ export default function App() {
                 title={colorName(color,lang)} aria-label={label(lang,'عرض '+colorName(color,lang),'View '+colorName(color,lang))}>
                 <ColorSwatch color={color}/>
               </button>)}
-              <span>{label(lang,product.colorways.length===2?'لونان':`${product.colorways.length} ألوان`,`${product.colorways.length} colors`)}</span>
+              <span>{label(lang,product.colorways.length===1?'لون واحد':product.colorways.length===2?'لونان':`${product.colorways.length} ألوان`,`${product.colorways.length} ${product.colorways.length===1?'color':'colors'}`)}</span>
             </div>}
             <button className="product-action" onClick={()=>showProduct(product)}>{comingSoon ? label(lang,'استكشف تفاصيل الموديل','Explore the look') : label(lang,'اختار المقاس','Choose size')}{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button>
           </article>)}</div>}
