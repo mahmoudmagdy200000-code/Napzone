@@ -1,8 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, Check, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
-import type { CartLine, Catalog, ConfirmedOrder, Product } from './types';
+import type { CartLine, Catalog, ConfirmedOrder, Product, ProductColorway } from './types';
 import { GOVERNORATES, formatPrice } from './types';
 import { fetchCatalog, resolveCart } from './lib/catalog';
+import ProductGallery from './components/ProductGallery';
 
 type Language = 'ar' | 'en';
 type Customer = {name:string; phone:string; governorate:string; address:string; notes:string; accepted:boolean};
@@ -10,6 +11,12 @@ type Status = 'idle' | 'submitting' | 'success' | 'error';
 const initialCustomer: Customer = {name:'',phone:'',governorate:'',address:'',notes:'',accepted:false};
 const validPhone = (value:string) => /^01[0125]\d{8}$/.test(value.replace(/[\s-]/g,''));
 const label = (lang:Language, ar:string, en:string) => lang === 'ar' ? ar : en;
+
+const colorName = (color:ProductColorway, lang:Language) => lang === 'ar' ? color.labelAr : color.labelEn;
+const ColorSwatch = ({color}:{color:ProductColorway}) => <span className="color-swatch" aria-hidden="true"
+  style={{background:color.swatches.length>1
+    ? `linear-gradient(135deg, ${color.swatches[0]} 50%, ${color.swatches[1]} 50%)`
+    : color.swatches[0]}}/>;
 
 function Photo({src,name,className='',placeholder='THE ZOKI EDIT'}:{src?:string;name:string;className?:string;placeholder?:string}) {
   const [failed,setFailed] = useState(false);
@@ -30,14 +37,16 @@ const Logo = () => (
 
 export default function App() {
   const [lang,setLang] = useState<Language>('ar');
-  // Default to a safe teaser state until the store owner switches the build setting off.
+  // Keep the first-drop preview active until the owner authorizes opening orders.
   const comingSoon = true;
   const [catalog,setCatalog] = useState<Catalog>({products:[],shipping:{}});
   const [demo,setDemo] = useState(true);
   const [loading,setLoading] = useState(true);
   const [selected,setSelected] = useState<Product|null>(null);
   const [sku,setSku] = useState('');
-  const [imageIndex,setImageIndex] = useState(0);
+  const [selectedColorId,setSelectedColorId] = useState('');
+  const productDialogRef = useRef<HTMLDivElement>(null);
+  const productTriggerRef = useRef<HTMLElement|null>(null);
   const [cart,setCart] = useState<CartLine[]>([]);
   const [cartOpen,setCartOpen] = useState(false);
   const [checkoutOpen,setCheckoutOpen] = useState(false);
@@ -66,13 +75,32 @@ export default function App() {
     return ()=>{document.body.style.overflow='';};
   },[selected,cartOpen,checkoutOpen,menuOpen]);
 
-  const products = useMemo(()=>catalog.products.filter(p=>p.variants.length>0),[catalog]);
+  useEffect(()=>{
+    if(!selected)return;
+    const dialog=productDialogRef.current;
+    const first=dialog?.querySelector<HTMLButtonElement>('button');
+    first?.focus({preventScroll:true});
+    const trapFocus=(event:KeyboardEvent)=>{
+      if(event.key!=='Tab'||!dialog)return;
+      const controls=Array.from(dialog.querySelectorAll<HTMLElement>('button:not([disabled]), a[href], select:not([disabled]), [tabindex="0"]'))
+        .filter(element=>element.getClientRects().length>0);
+      const start=controls[0], end=controls[controls.length-1];
+      if(event.shiftKey&&document.activeElement===start){event.preventDefault();end?.focus();}
+      else if(!event.shiftKey&&document.activeElement===end){event.preventDefault();start?.focus();}
+    };
+    dialog?.addEventListener('keydown',trapFocus);
+    return ()=>{dialog?.removeEventListener('keydown',trapFocus);productTriggerRef.current?.focus({preventScroll:true});};
+  },[selected]);
+
+  const products = useMemo(()=>catalog.products.filter(p=>p.variants.length>0||(comingSoon&&p.images.length>0)),[catalog,comingSoon]);
   const cartLines = useMemo(()=>resolveCart(cart,products),[cart,products]);
   const cartCount = cart.reduce((n,line)=>n+line.quantity,0);
   const subtotal = cartLines.reduce((n,line)=>n+line.product.price*line.quantity,0);
   const rate = customer.governorate && typeof catalog.shipping[customer.governorate]==='number'
     ? catalog.shipping[customer.governorate] : null;
-  const chosen = selected?.variants.find(v=>v.sku===sku);
+  const selectedColor = selected?.colorways?.find(color=>color.id===selectedColorId) || selected?.colorways?.[0];
+  const visibleVariants = selected?.variants.filter(variant=>!selectedColor||variant.color===selectedColor.color) || [];
+  const chosen = visibleVariants.find(v=>v.sku===sku);
   const changeCart=(value:string,delta:number)=>{
     const variant=products.flatMap(p=>p.variants).find(v=>v.sku===value);
     if(!variant)return;
@@ -84,8 +112,14 @@ export default function App() {
           previous.map(line=>line.sku===value?{...line,quantity:next}:line);
     });
   };
-  const showProduct=(product:Product)=>{
-    setSelected(product);setSku(product.variants.find(v=>v.stock>0)?.sku||'');setImageIndex(0);
+  const showProduct=(product:Product,colorId?:string)=>{
+    productTriggerRef.current=document.activeElement instanceof HTMLElement?document.activeElement:null;
+    setSelected(product);setSelectedColorId(colorId||product.colorways?.[0]?.id||'');setSku('');
+  };
+  const selectColor=(color:ProductColorway)=>{
+    setSelectedColorId(color.id);
+    // Keep a size only when the newly selected color has that exact size in stock.
+    setSku(selected?.variants.find(v=>v.color===color.color&&v.size===chosen?.size&&v.stock>0)?.sku||'');
   };
   const checkout=()=>{
     if(comingSoon||demo||!cartLines.length)return;
@@ -156,7 +190,7 @@ export default function App() {
       <section className="site-shell collection" id="collection">
         <div className="section-heading"><div><span className="eyebrow">{comingSoon ? 'THE FIRST DROP / PREVIEW' : 'THE COLLECTION'}</span><h2>{comingSoon ? label(lang,'لمحة من أول مجموعة','A first look') : label(lang,'مختارات Zoki','The Zoki edit')}</h2></div><span className="collection-meta">{String(products.length).padStart(2,'0')} / STYLES</span></div>
         {loading?<p className="empty">جاري تحميل المجموعة...</p>:products.length===0?<p className="empty">لا توجد موديلات متاحة حاليًا.</p>:
-          <div className="product-grid">{products.map((product,index)=><article className="product" key={product.id}>
+          <div className="product-grid">{products.map((product,index)=><article className="product" key={product.id} id={'product-'+product.id}>
             <button className="product-image" onClick={()=>showProduct(product)} aria-label={'تفاصيل '+product.name}>
               <Photo src={product.images[0]} name={product.name}/>
               <span className="image-index">{String(index+1).padStart(2,'0')}</span>
@@ -164,6 +198,13 @@ export default function App() {
               <span className="quick-action">{label(lang,'عرض الموديل','VIEW STYLE')}</span>
             </button>
             <div className="product-meta"><div><h3>{product.name}</h3><p>{product.subtitle}</p></div>{comingSoon?<span className="product-teaser-price">{label(lang,'قريبًا','COMING SOON')}</span>:<strong>{formatPrice(product.price)}</strong>}</div>
+            {!!product.colorways?.length&&<div className="card-color-options" role="group" aria-label={label(lang,'ألوان '+product.name,product.name+' colors')}>
+              {product.colorways.map(color=><button key={color.id} className="card-color-button" onClick={()=>showProduct(product,color.id)}
+                title={colorName(color,lang)} aria-label={label(lang,'عرض '+colorName(color,lang),'View '+colorName(color,lang))}>
+                <ColorSwatch color={color}/>
+              </button>)}
+              <span>{label(lang,product.colorways.length===2?'لونان':`${product.colorways.length} ألوان`,`${product.colorways.length} colors`)}</span>
+            </div>}
             <button className="product-action" onClick={()=>showProduct(product)}>{comingSoon ? label(lang,'استكشف تفاصيل الموديل','Explore the look') : label(lang,'اختار المقاس','Choose size')}{lang==='ar'?<ArrowLeft size={16}/>:<ArrowRight size={16}/>}</button>
           </article>)}</div>}
       </section>
@@ -187,20 +228,30 @@ export default function App() {
     </aside></div>}
 
     {selected&&<div className="modal-backdrop" onMouseDown={()=>setSelected(null)}>
-      <div className="product-dialog" role="dialog" aria-modal="true" aria-label={'تفاصيل '+selected.name} onMouseDown={e=>e.stopPropagation()}>
+      <div ref={productDialogRef} className="product-dialog" role="dialog" aria-modal="true" aria-label={label(lang,'تفاصيل '+selected.name,selected.name+' details')} onMouseDown={e=>e.stopPropagation()}>
         <button className="close-floating" aria-label="إغلاق" onClick={()=>setSelected(null)}><X size={21}/></button>
-        <div className="dialog-image"><Photo src={selected.images[imageIndex]} name={selected.name}/></div>
+        <ProductGallery key={selected.id+'-'+(selectedColor?.id||'default')}
+          images={selectedColor?.images||selected.images} productName={selected.name}
+          colorLabel={selectedColor?colorName(selectedColor,lang):undefined} lang={lang}/>
         <div className="dialog-details">
           <span className="eyebrow">ZOKI / {selected.id}</span><h2>{selected.name}</h2><p>{selected.subtitle}</p>
+          {!!selected.colorways?.length&&<fieldset className="color-options">
+            <legend>{label(lang,'اللون','Color')}: <strong aria-live="polite">{selectedColor?colorName(selectedColor,lang):''}</strong></legend>
+            <div className="color-option-list">{selected.colorways.map(color=><button key={color.id} type="button"
+              className={'color-option'+(selectedColor?.id===color.id?' is-selected':'')}
+              aria-pressed={selectedColor?.id===color.id} onClick={()=>selectColor(color)}>
+              <ColorSwatch color={color}/><span>{colorName(color,lang)}</span>
+              {selectedColor?.id===color.id&&<Check size={14} aria-hidden="true"/>}
+            </button>)}</div>
+          </fieldset>}
           {comingSoon ? <strong className="dialog-price">COMING SOON</strong> : <strong className="dialog-price">{formatPrice(selected.price)}</strong>}
           <p className="dialog-copy">{selected.description}</p>
           {selected.material&&<p className="dialog-copy">الخامة: {selected.material}</p>}
-          {selected.images.length>1&&<div className="thumbnail-strip">{selected.images.map((image,index)=><button key={image} className={index===imageIndex?'selected':''} onClick={()=>setImageIndex(index)}><img src={image} alt={'صورة '+(index+1)}/></button>)}</div>}
           {comingSoon ? <div className="prelaunch-product-note"><span>FIRST DROP / THIS WEEK</span><p>{label(lang,'الموديل ده من أول مجموعة Zoki. المقاسات والطلب هيبقوا متاحين مع الإطلاق خلال الأسبوع ده.','This style is part of the first Zoki drop. Sizes and ordering become available when the collection launches this week.')}</p></div> : <>
-          <label className="field-label" htmlFor="variant">اللون والمقاس</label>
+          <label className="field-label" htmlFor="variant">{selectedColor?label(lang,'المقاس','Size'):label(lang,'اللون والمقاس','Color and size')}</label>
           <select id="variant" className="field" value={sku} onChange={e=>setSku(e.target.value)}>
-            <option value="">اختر اللون والمقاس</option>
-            {selected.variants.map(v=><option key={v.sku} value={v.sku} disabled={v.stock<=0}>{v.color} — {v.size}{v.stock<=0?' (غير متاح)':''}</option>)}
+            <option value="">{selectedColor?label(lang,'اختار المقاس','Choose a size'):label(lang,'اختار اللون والمقاس','Choose color and size')}</option>
+            {visibleVariants.map(v=><option key={v.sku} value={v.sku} disabled={v.stock<=0}>{selectedColor?v.size:`${v.color} — ${v.size}`}{v.stock<=0?' (غير متاح)':''}</option>)}
           </select>
           <button className="black-action" disabled={!chosen||chosen.stock<=0} onClick={()=>{if(sku){changeCart(sku,1);setSelected(null);setCartOpen(true);}}}>
             <ShoppingBag size={18}/>{label(lang,'أضف للسلة','Add to bag')}
@@ -214,7 +265,7 @@ export default function App() {
     {cartOpen&&<div className="modal-backdrop" onMouseDown={()=>setCartOpen(false)}><aside className="drawer" role="dialog" aria-modal="true" aria-label="سلة المشتريات" onMouseDown={e=>e.stopPropagation()}>
       <div className="drawer-header"><div><span className="eyebrow">YOUR BAG</span><h2>{label(lang,'سلة المشتريات','Your bag')} ({cartCount})</h2></div><button className="icon-button" onClick={()=>setCartOpen(false)} aria-label="إغلاق"><X/></button></div>
       <div className="drawer-body">{cartLines.length===0?<div className="cart-empty"><ShoppingBag size={35}/><p>السلة فاضية حاليًا</p><button className="underlined-link" onClick={()=>setCartOpen(false)}>شوف المجموعة</button></div>:
-        cartLines.map(line=><div className="cart-row" key={line.sku}><div className="cart-thumb"><Photo src={line.product.images[0]} name={line.product.name}/></div>
+        cartLines.map(line=><div className="cart-row" key={line.sku}><div className="cart-thumb"><Photo src={line.product.colorways?.find(color=>color.color===line.variant.color)?.images[0]||line.product.images[0]} name={line.product.name}/></div>
           <div className="cart-row-info"><strong>{line.product.name}</strong><p>{line.variant.color} / {line.variant.size}</p><span>{formatPrice(line.product.price*line.quantity)}</span>
             <div className="quantity-stepper"><button onClick={()=>changeCart(line.sku,-1)} aria-label="تقليل"><Minus size={14}/></button><span>{line.quantity}</span><button onClick={()=>changeCart(line.sku,1)} disabled={line.quantity>=line.variant.stock} aria-label="زيادة"><Plus size={14}/></button></div>
           </div><button className="remove-line" onClick={()=>changeCart(line.sku,-line.quantity)} aria-label="حذف"><Trash2 size={17}/></button>

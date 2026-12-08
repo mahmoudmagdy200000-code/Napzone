@@ -1,4 +1,5 @@
 import type { Catalog, Product } from '../types';
+import { bowPresentation } from './productPresentation';
 
 /**
  * Preview-only catalog. The published prices and size availability are NOT verified
@@ -58,5 +59,11 @@ export const demoProducts: Product[] = models.map((item, index) => ({
     stock:2
   }))
 }));
+
+// ZK006 was reserved for the next model. No price, sizes or stock are asserted.
+demoProducts.push({
+  id:'ZK006', ...bowPresentation,
+  category:'أطقم', price:0, featured:false, variants:[]
+});
 
 export const demoCatalog: Catalog = { products:demoProducts, shipping:{} };
