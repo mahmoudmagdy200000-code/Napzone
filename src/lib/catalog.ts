@@ -1,6 +1,6 @@
 import type { Catalog, CartLine, Product, ResolvedCartLine } from '../types';
 import { demoCatalog } from '../data/demoProducts';
-import { withProductPresentation } from '../data/productPresentation';
+import { storefrontProducts } from '../data/productPresentation';
 
 export interface CatalogResult {
   catalog: Catalog;
@@ -16,7 +16,7 @@ function isProduct(input: unknown): input is Product {
     && Array.isArray(item.variants) && Array.isArray(item.images);
 }
 
-export async function fetchCatalog(): Promise<CatalogResult> {
+export async function fetchCatalog(preview = false): Promise<CatalogResult> {
   try {
     const response = await fetch('/api/catalog', {cache:'no-store'});
     if (!response.ok) throw new Error('Catalog service is unavailable');
@@ -24,9 +24,13 @@ export async function fetchCatalog(): Promise<CatalogResult> {
     if (!data || typeof data !== 'object') throw new Error('Invalid catalog response');
     const candidate = data as Partial<Catalog>;
     if (!Array.isArray(candidate.products)) throw new Error('Missing products');
+    const products = storefrontProducts(candidate.products.filter(isProduct));
     return {
       catalog: {
-        products: candidate.products.filter(isProduct).map(withProductPresentation),
+        // Coming Soon always shows both approved models, even before their live rows exist.
+        products: preview
+          ? demoCatalog.products.map(product => products.find(item => item.id === product.id) || product)
+          : products,
         shipping: candidate.shipping && typeof candidate.shipping === 'object'
           ? candidate.shipping : {}
       },
