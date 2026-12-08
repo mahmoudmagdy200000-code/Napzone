@@ -96,3 +96,38 @@
 .color-option{font-size:12px;padding:9px 10px}
 .product-dialog .dialog-price{font-size:17px;margin:17px 0}
 }
+
+/* Live ordering: clear confirmation details and comfortable mobile controls. */
+.text-button{border:0;padding:2px 4px;background:none;color:inherit;text-decoration:underline;text-underline-offset:4px;font:inherit}
+.footer-policy-button{border:0;background:none;color:inherit;padding:0;font:inherit;cursor:pointer}
+.order-note{background:#f6f5f1;border-inline-start:3px solid #e6cf00;padding:14px 15px;font-size:12px;line-height:1.9;color:#514f48;margin:0 0 14px}
+.continue-shopping{display:block;background:none;border:0;text-decoration:underline;text-underline-offset:5px;font-size:12px;margin:18px auto 0;padding:8px}
+.checkout-drawer{height:100dvh;max-height:100dvh;overflow:hidden}
+.checkout-drawer .drawer-header{flex:none}
+.checkout-form{flex:1;min-height:0;padding-bottom:max(30px,env(safe-area-inset-bottom));overscroll-behavior:contain}
+.checkout-fields{border:0;margin:0;padding:0;min-width:0}
+.checkout-fields:disabled{opacity:.8}
+.checkout-fields .field:disabled{background:#f7f7f5;color:#555}
+.checkout-fields .policy-check{margin-top:22px}
+.policy-link{font-size:12px;line-height:1.8;margin-top:12px;text-align:start}
+.checkout-summary h3{font-size:14px;font-weight:800;margin-bottom:16px}
+.checkout-item{display:flex;justify-content:space-between;gap:15px;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid #e3e0d9;font-size:12px}
+.checkout-item>div{min-width:0}.checkout-item strong{font-size:12px}.checkout-item>strong{white-space:nowrap}
+.checkout-item span{display:block;font-size:11px;color:#666;margin-top:4px;line-height:1.8;overflow-wrap:anywhere}
+.checkout-summary .summary-line{font-size:12px;line-height:1.7}
+.checkout-summary .summary-line strong{max-width:58%;text-align:end}
+.order-honeypot{position:absolute;inset-inline-start:-10000px;width:1px;height:1px;overflow:hidden}
+.retry-note,.retry-edit{font-size:12px;line-height:1.9;color:#665a35;margin:16px 0}
+.retry-edit summary{cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+.retry-edit p{margin:10px 0}
+.receipt-totals{width:100%;padding:18px;background:#f6f5f2;text-align:start}
+.receipt-totals .summary-line{font-size:12px;line-height:1.8}
+.order-number{display:inline-block;overflow-wrap:anywhere;max-width:100%;font-family:Arial,sans-serif}
+.success-panel{overflow:auto;flex:1;line-height:1.9}
+.policy-backdrop{z-index:80;align-items:center;justify-content:center;padding:20px}
+.policy-dialog{background:white;width:min(620px,100%);max-height:90dvh;display:flex;flex-direction:column}
+.policy-dialog .drawer-header{flex:none;padding:20px 24px}.policy-dialog .drawer-header h2{font-size:22px}
+.policy-copy{overflow:auto;padding:24px;font-size:13px;line-height:2;color:#555}.policy-copy h3{color:#191919;font-size:15px;font-weight:800;margin:0 0 8px}.policy-copy p{margin-bottom:24px}.policy-copy p:last-child{margin-bottom:0}
+.cart-row-info{min-width:0}.cart-row-info p{overflow-wrap:anywhere}.remove-line{flex:none;min-height:40px;min-width:32px}
+.quantity-stepper button{min-width:38px;min-height:38px}.drawer .inline-warning{margin-bottom:15px}
+@media(max-width:650px){.field{font-size:16px}.drawer-bottom{padding:18px 20px max(18px,env(safe-area-inset-bottom))}.drawer-header{padding:20px}.checkout-form{padding:20px}.checkout-form .black-action{min-height:56px;font-size:13px}.policy-backdrop{padding:12px}.policy-copy{padding:20px}.footer-grid>div:nth-child(2){flex-wrap:wrap;line-height:2}.dialog-details .black-action{min-height:55px}}

@@ -1,10 +1,11 @@
 import type { Catalog, Product, ProductVariant } from '../src/types';
 import { storefrontProducts } from '../src/data/productPresentation';
+import { launchCatalog } from '../src/data/launchCatalog';
 import { readCatalogRows } from './_sheets';
 const text = (value:unknown):string => String(value??'').trim();
 const active=(value:unknown)=>value===true || ['TRUE','YES','1'].includes(text(value).toUpperCase());
 const money=(value:unknown)=>typeof value==='number'?value:Number(text(value));
-const positiveNumber=(value:unknown)=>Number.isFinite(money(value))&&money(value)>=0;
+const positiveNumber=(value:unknown)=>text(value)!==''&&Number.isFinite(money(value))&&money(value)>=0;
 
 function productImage(input:string):string|undefined{
   if(input.startsWith('/images/') && !input.includes('..') && !input.includes('\\'))return input;
@@ -12,7 +13,11 @@ function productImage(input:string):string|undefined{
   return undefined;
 }
 export async function getCatalog():Promise<Catalog> {
-  const rows=await readCatalogRows();
+  // A future Sheets connection is an explicit source switch, not an accidental launch change.
+  if(process.env.ZOKI_CATALOG_SOURCE!=='sheets')return structuredClone(launchCatalog);
+  return catalogFromRows(await readCatalogRows());
+}
+export function catalogFromRows(rows:{products:unknown[][];variants:unknown[][];shipping:unknown[][]}):Catalog {
   const variantsByProduct=new Map<string,ProductVariant[]>();
   rows.variants.slice(1).forEach(r=>{
     const [sku,productId,color,size,stock,isActive]=r;

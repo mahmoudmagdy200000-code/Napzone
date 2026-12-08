@@ -27,22 +27,27 @@ export async function fetchCatalog(preview = false): Promise<CatalogResult> {
     const products = storefrontProducts(candidate.products.filter(isProduct));
     return {
       catalog: {
-        // Coming Soon always shows both approved models, even before their live rows exist.
+        // A display preview may fill missing cards; only the API enables ordering.
         products: preview
-          ? demoCatalog.products.map(product => products.find(item => item.id === product.id) || product)
+          ? demoCatalog.products.map(product => products.find(item => item.id === product.id) || {...product, variants: []})
           : products,
         shipping: candidate.shipping && typeof candidate.shipping === 'object'
-          ? candidate.shipping : {}
+          ? Object.fromEntries(Object.entries(candidate.shipping)
+            .filter(([,fee]) => typeof fee === 'number' && Number.isFinite(fee) && fee >= 0)) : {},
+        orderMode: candidate.orderMode === 'confirmation' ? 'confirmation' : 'stock'
       },
       demo: (candidate as Partial<Catalog> & {checkoutEnabled?:boolean}).checkoutEnabled!==true
     };
   } catch {
     return {
       catalog:demoCatalog, demo:true,
-      issue:'الكتالوج المعروض تجريبي لحين ربط Google Sheets. تسجيل الطلبات غير مفعّل.'
+      issue:'تعذر الاتصال بنظام الطلبات حاليًا. حاول مرة أخرى بعد قليل.'
     };
   }
 }
+
+export const cartLineKey = (line: Pick<CartLine, 'sku' | 'requestedSize'>): string =>
+  line.sku + ':' + (line.requestedSize || '').trim().replace(/\s+/g, ' ').toLowerCase();
 
 export function resolveCart(lines: CartLine[], products: Product[]): ResolvedCartLine[] {
   const variants = new Map<string, {product:Product; variant:Product['variants'][number]}>();
@@ -51,7 +56,9 @@ export function resolveCart(lines: CartLine[], products: Product[]): ResolvedCar
   }));
   return lines.flatMap(line => {
     const found = variants.get(line.sku);
-    if (!found || !Number.isInteger(line.quantity) || line.quantity < 1) return [];
-    return [{sku:line.sku, quantity:line.quantity, ...found}];
+    if (!found || !Number.isInteger(line.quantity) || line.quantity < 1 || line.quantity > 15) return [];
+    const requestedSize = line.requestedSize?.trim().replace(/\s+/g, ' ');
+    if (found.variant.requestSize && (!requestedSize || requestedSize.length > 40)) return [];
+    return [{sku:line.sku, quantity:line.quantity, requestedSize, ...found}];
   });
 }

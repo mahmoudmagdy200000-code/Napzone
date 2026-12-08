@@ -3,7 +3,9 @@ export interface ProductVariant {
   productId: string;
   color: string;
   size: string;
-  stock: number;
+  /** null means availability must be confirmed, never an asserted stock count. */
+  stock: number | null;
+  requestSize?: boolean;
 }
 
 export interface ProductColorway {
@@ -34,11 +36,13 @@ export interface Product {
 export interface Catalog {
   products: Product[];
   shipping: Record<string, number>;
+  orderMode?: 'confirmation' | 'stock';
 }
 
 export interface CartLine {
   sku: string;
   quantity: number;
+  requestedSize?: string;
 }
 
 export interface ResolvedCartLine {
@@ -46,6 +50,7 @@ export interface ResolvedCartLine {
   product: Product;
   variant: ProductVariant;
   quantity: number;
+  requestedSize?: string;
 }
 
 export interface ConfirmedOrder {
@@ -54,7 +59,15 @@ export interface ConfirmedOrder {
   shipping: number | null;
   total: number | null;
   message: string;
+  status?: 'PENDING_CONFIRMATION';
+  duplicate?: boolean;
 }
+
+export const normalizePhone = (value: string): string => value
+  .replace(/[٠-٩]/g, digit => String(digit.charCodeAt(0) - 0x0660))
+  .replace(/[۰-۹]/g, digit => String(digit.charCodeAt(0) - 0x06f0))
+  .replace(/[\s()-]/g, '')
+  .replace(/^(?:\+20|0020)/, '0');
 
 export const GOVERNORATES = [
   'القاهرة', 'الجيزة', 'الإسكندرية', 'القليوبية', 'الشرقية',
