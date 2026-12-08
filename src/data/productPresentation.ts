@@ -1,4 +1,4 @@
-import type { Product, ProductColorway } from '../types';
+import type { Product, ProductColorway } from '../types.js';
 
 // The owner's chosen campaign image stays independent of the displayed assortment.
 export const heroImage = '/images/ZK001/gray-urban.webp';

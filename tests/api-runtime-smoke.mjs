@@ -1,0 +1,55 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL('../', import.meta.url));
+// Stay below the package root so emitted modules can resolve installed packages.
+const output = await mkdtemp(join(root, '.api-runtime-'));
+
+try {
+  const compile = spawnSync(process.execPath, [
+    require.resolve('typescript/lib/tsc.js'),
+    '--outDir', output, '--rootDir', root,
+    '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext',
+    '--strict', '--skipLibCheck',
+    'api/catalog.ts', 'api/order.ts'
+  ], { cwd: root, stdio: 'inherit' });
+  assert.equal(compile.status, 0, 'The API must compile as native Node ES modules');
+  await writeFile(join(output, 'package.json'), '{"type":"module"}\n');
+
+  const catalogUrl = pathToFileURL(join(output, 'api/catalog.js')).href;
+  const orderUrl = pathToFileURL(join(output, 'api/order.js')).href;
+  const script = `
+    import assert from 'node:assert/strict';
+    import catalog from ${JSON.stringify(catalogUrl)};
+    import order from ${JSON.stringify(orderUrl)};
+    function response() {
+      return {
+        statusCode: 200, body: undefined,
+        setHeader() {},
+        status(code) { this.statusCode = code; return this; },
+        json(body) { this.body = body; return this; }
+      };
+    }
+    const catalogResponse = response();
+    await catalog({method: 'GET'}, catalogResponse);
+    assert.equal(catalogResponse.statusCode, 200);
+    assert.deepEqual(catalogResponse.body.products.map(product => product.price), [1300, 1100]);
+    assert.equal(catalogResponse.body.checkoutEnabled, false);
+    const orderResponse = response();
+    await order({method: 'GET'}, orderResponse);
+    assert.equal(orderResponse.statusCode, 405);
+    console.log('Native ESM API import and handler smoke test passed.');
+  `;
+  const runtime = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
+    cwd: root, stdio: 'inherit',
+    env: { ...process.env, ZOKI_CATALOG_SOURCE: 'launch', ZOKI_CHECKOUT_ENABLED: 'false' }
+  });
+  assert.equal(runtime.status, 0, 'Emitted API handlers must run in Node without bundling');
+} finally {
+  await rm(output, { recursive: true, force: true });
+}

@@ -2,18 +2,16 @@
 
 The public storefront domain is https://zokikids.vercel.app.
 
-The reserved model ZK006 is one Papillon Bow Set with two colorways: Cream / Pink and Black / Pink. The twelve owner-uploaded photos under public/images/ZK006/ are original WebP bytes with no crop, retouch, or recompression.
+ZK006 is one Papillon Bow Set with two photographed colorways: Cream / Pink and Black / Pink. The twelve owner-uploaded photos under public/images/ZK006/ are original WebP bytes with no crop, retouch, or recompression.
 
-src/data/productPresentation.ts maps each color to six views: front, three-quarter, side, flat lay, hoodie detail, pants detail. This presentation mapping applies to the preview catalog and to an already-returned ZK006 record in a valid catalog response. It does not activate a product or change prices or stock.
+src/data/productPresentation.ts maps each color to six views: front, three-quarter, side, flat lay, hoodie detail, pants detail. This presentation mapping applies to the launch catalog and to an already-returned ZK006 record in a valid catalog response. The presentation mapping itself does not activate a product or change prices or stock.
 
-Color selection works during Coming Soon. The preview does not assert a price, sizes, or available inventory for this model. Before opening orders, populate verified commercial data and actual size/SKU rows using the exact color values Cream / Pink and Black / Pink. Changing color retains a previously selected size only if the new color has that size in stock.
-
-The existing Coming Soon state and disabled checkout remain in place.
+Cream / Pink is approved for order requests at EGP 1,300. Black / Pink remains viewable with its own six photos but has no orderable SKU or approved price. The customer requests a size; availability and shipping are confirmed before dispatch. No unverified size range or stock count is displayed. See docs/order-operations.md for storage and launch behavior.
 
 ## Current launch collection
 
-Only ZK006 Papillon Bow Set and ZK007 Catwork Lilac Set are displayed. Both the API catalog and the frontend apply the same explicit assortment filter, so legacy rows do not reappear when the catalog connection is enabled. Historical product data is left intact. During Coming Soon, a missing live row uses the curated preview with no sizes or stock; normal checkout mode does not synthesize products.
+Only ZK006 Papillon Bow Set and ZK007 Catwork Lilac Set are displayed. Both the API catalog and the frontend apply the same explicit assortment filter, so legacy rows do not reappear when the catalog connection is enabled. Historical product data is left intact. A missing live row may use the curated display card without variants; it cannot be ordered. Failed catalog loads always disable checkout.
 
-ZK007 has one Black / Lilac colorway and six original owner-uploaded WebP photos under public/images/ZK007/black-lilac/: front, three-quarter, side, flat-lay, sweatshirt-detail and pants-detail. All six files are byte-identical to the uploads; no crop, retouch or recompression was applied. The preview does not assert a price, sizes or inventory. Use the exact color value Black / Lilac when verified SKUs are configured.
+ZK007 has one Black / Lilac colorway and six original owner-uploaded WebP photos under public/images/ZK007/black-lilac/: front, three-quarter, side, flat-lay, sweatshirt-detail and pants-detail. All six files are byte-identical to the uploads; no crop, retouch or recompression was applied. Fashion Mood is approved for order requests at EGP 1,100, with the requested size confirmed before dispatch.
 
 The existing gray Urban campaign image remains at the top of the homepage, using the independent heroImage constant. ZK001 is not part of the displayed product collection; its image is retained for the banner only.
