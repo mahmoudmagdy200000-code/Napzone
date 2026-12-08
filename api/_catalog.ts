@@ -1,7 +1,7 @@
-import type { Catalog, Product, ProductVariant } from '../src/types';
-import { storefrontProducts } from '../src/data/productPresentation';
-import { launchCatalog } from '../src/data/launchCatalog';
-import { readCatalogRows } from './_sheets';
+import type { Catalog, Product, ProductVariant } from '../src/types.js';
+import { storefrontProducts } from '../src/data/productPresentation.js';
+import { launchCatalog } from '../src/data/launchCatalog.js';
+import { readCatalogRows } from './_sheets.js';
 const text = (value:unknown):string => String(value??'').trim();
 const active=(value:unknown)=>value===true || ['TRUE','YES','1'].includes(text(value).toUpperCase());
 const money=(value:unknown)=>typeof value==='number'?value:Number(text(value));

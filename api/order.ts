@@ -1,7 +1,7 @@
-import { getCatalog } from './_catalog';
-import { noStore } from './_sheets';
-import { OrderError, submitOrder } from './_order-core';
-import { orderEnvironment, orderStore, storageReady } from './_order-store';
+import { getCatalog } from './_catalog.js';
+import { noStore } from './_sheets.js';
+import { OrderError, submitOrder } from './_order-core.js';
+import { orderEnvironment, orderStore, storageReady } from './_order-store.js';
 
 export default async function handler(req: any, res: any) {
   noStore(res);

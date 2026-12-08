@@ -1,5 +1,5 @@
-import type { Catalog } from '../types';
-import { bowPresentation, catworkPresentation } from './productPresentation';
+import type { Catalog } from '../types.js';
+import { bowPresentation, catworkPresentation } from './productPresentation.js';
 
 /** Owner-approved prices. Size, availability and delivery are confirmed before dispatch. */
 export const launchCatalog: Catalog = {

@@ -1,5 +1,5 @@
 import { get, put } from '@vercel/blob';
-import type { OrderStore, StoredOrder } from './_order-core';
+import type { OrderStore, StoredOrder } from './_order-core.js';
 
 export function storageReady(): boolean {
   return Boolean(process.env.BLOB_READ_WRITE_TOKEN || (process.env.BLOB_STORE_ID && process.env.VERCEL_OIDC_TOKEN));

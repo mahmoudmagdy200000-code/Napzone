@@ -34,4 +34,4 @@ An order UUID maps to one create-only blob pathname. Repeated requests with the 
 
 ## Release checks
 
-Run `npm run build`, `npm run check:api`, and `npm run test:orders`. Verify a real preview request is saved privately and a retry returns the same order, then verify the public domain after deployment. Keep unknown shipping, unavailable colors and error/retry states covered.
+Run `npm run build`, `npm run check:api`, `npm run test:api-runtime`, and `npm run test:orders`. The runtime smoke test emits and imports native Node ESM modules without bundling, so deployment imports are checked as well as types. Verify a real preview request is saved privately and a retry returns the same order, then verify the public domain after deployment. Keep unknown shipping, unavailable colors and error/retry states covered.

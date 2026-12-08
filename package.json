@@ -8,7 +8,8 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test:orders": "node tests/run-order-tests.mjs",
-    "check:api": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution Bundler --skipLibCheck api/*.ts"
+    "check:api": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext --skipLibCheck api/*.ts",
+    "test:api-runtime": "node tests/api-runtime-smoke.mjs"
   },
   "dependencies": {
     "@vercel/blob": "2.9.0",

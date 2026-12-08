@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { Catalog } from '../src/types';
-import { GOVERNORATES } from '../src/types';
+import type { Catalog } from '../src/types.js';
+import { GOVERNORATES } from '../src/types.js';
 
 export class OrderError extends Error {
   readonly status: number;
