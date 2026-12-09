@@ -3,15 +3,29 @@ import { bowPresentation, catworkPresentation } from './productPresentation.js';
 
 const launchSizes = ['6', '8', '10', '12', '14', '16'];
 
-/** Owner-approved prices. Size, availability and delivery are confirmed before dispatch. */
+/** Owner-approved prices. Size availability and delivery coverage are confirmed before dispatch. */
 export const launchCatalog: Catalog = {
   orderMode: 'confirmation',
-  shipping: {},
+  // Current Zoki customer fees, charged once per order; not a contracted carrier tariff.
+  // Reviewed on 2026-12-09. Research and update notes: docs/shipping-rates.md.
+  shipping: {
+    'القاهرة': 120, 'الجيزة': 120, 'القليوبية': 120, 'الشرقية': 120,
+    'الإسكندرية': 130, 'الدقهلية': 130, 'الغربية': 130, 'المنوفية': 130,
+    'البحيرة': 130, 'كفر الشيخ': 130, 'دمياط': 130, 'بورسعيد': 130,
+    'الإسماعيلية': 130, 'السويس': 130,
+    'الفيوم': 150, 'بني سويف': 150, 'المنيا': 150, 'أسيوط': 150,
+    'سوهاج': 170, 'قنا': 170, 'الأقصر': 170, 'أسوان': 170,
+    'البحر الأحمر': 170, 'مطروح': 170,
+    'الوادي الجديد': 190, 'شمال سيناء': 190, 'جنوب سيناء': 190
+  },
   products: [
     {
       id: 'ZK006', ...bowPresentation, category: 'أطقم', price: 1300, featured: false,
       variants: [{
         sku: 'ZK006-CREAM-PINK-REQUEST', productId: 'ZK006', color: 'Cream / Pink',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }, {
+        sku: 'ZK006-BLACK-PINK-REQUEST', productId: 'ZK006', color: 'Black / Pink',
         size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
       }]
     },

@@ -128,6 +128,7 @@
 .policy-dialog{background:white;width:min(620px,100%);max-height:90dvh;display:flex;flex-direction:column}
 .policy-dialog .drawer-header{flex:none;padding:20px 24px}.policy-dialog .drawer-header h2{font-size:22px}
 .policy-copy{overflow:auto;padding:24px;font-size:13px;line-height:2;color:#555}.policy-copy h3{color:#191919;font-size:15px;font-weight:800;margin:0 0 8px}.policy-copy p{margin-bottom:24px}.policy-copy p:last-child{margin-bottom:0}
+.shipping-rates{width:100%;border-collapse:collapse;margin:0 0 24px;font-size:12px}.shipping-rates th,.shipping-rates td{text-align:start;padding:10px 8px;border-bottom:1px solid #e8e6e1;vertical-align:top}.shipping-rates th{color:#191919;background:#f6f5f2}.shipping-rates th:last-child,.shipping-rates td:last-child{white-space:nowrap;font-weight:700}
 .cart-row-info{min-width:0}.cart-row-info p{overflow-wrap:anywhere}.remove-line{flex:none;min-height:40px;min-width:32px}
 .quantity-stepper button{min-width:38px;min-height:38px}.drawer .inline-warning{margin-bottom:15px}
 @media(max-width:650px){.field{font-size:16px}.drawer-bottom{padding:18px 20px max(18px,env(safe-area-inset-bottom))}.drawer-header{padding:20px}.checkout-form{padding:20px}.checkout-form .black-action{min-height:56px;font-size:13px}.policy-backdrop{padding:12px}.policy-copy{padding:20px}.footer-grid>div:nth-child(2){flex-wrap:wrap;line-height:2}.dialog-details .black-action{min-height:55px}}
