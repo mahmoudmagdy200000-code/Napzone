@@ -6,6 +6,7 @@ import { createBlobOrderStore } from '../api/_order-store';
 import { catalogFromRows } from '../api/_catalog';
 import handler from '../api/order';
 import { launchCatalog } from '../src/data/launchCatalog';
+import { GOVERNORATES } from '../src/types';
 
 const fixture = () => ({
   idempotencyKey: randomUUID(), acceptedTerms:true, website:'',
@@ -29,9 +30,10 @@ async function rejectsCode(run:()=>Promise<unknown>,code:string,status?:number) 
 
 test('trusted prices and color/size snapshots; unknown shipping never becomes free', async()=>{
   const memory=memoryStore(),input=fixture();
+  const catalog=structuredClone(launchCatalog);catalog.shipping={};
   input.lines.push({sku:'ZK007-BLACK-LILAC-REQUEST',quantity:2,requestedSize:'10'});
   const forged={...input,subtotal:1,shipping:0,total:1,lines:input.lines.map(line=>({...line,price:1}))};
-  const result=await submitOrder(forged,dependencies(memory.store));
+  const result=await submitOrder(forged,dependencies(memory.store,catalog));
   assert.equal(result.status,201);assert.equal(result.receipt.subtotal,3500);
   assert.equal(result.receipt.shipping,null);assert.equal(result.receipt.total,null);
   assert.equal(result.receipt.status,'PENDING_CONFIRMATION');assert.equal(result.receipt.shippingStatus,'PENDING_CONFIRMATION');
@@ -40,8 +42,8 @@ test('trusted prices and color/size snapshots; unknown shipping never becomes fr
   assert(!('customer' in result.receipt));assert(!('requestFingerprint' in result.receipt));assert(!('url' in result.receipt));
 });
 
-test('unpriced color, unknown SKU and retired styles cannot be ordered',async()=>{
-  for(const sku of ['ZK006-BLACK-PINK-REQUEST','ZK001-6','FORGED']) {
+test('unknown color, unknown SKU and retired styles cannot be ordered',async()=>{
+  for(const sku of ['ZK006-BLUE-REQUEST','ZK001-6','FORGED']) {
     const input=fixture(); input.lines[0].sku=sku;
     await rejectsCode(()=>submitOrder(input,dependencies(memoryStore().store)),'ITEM_UNAVAILABLE',409);
   }
@@ -75,29 +77,44 @@ test('same product can be requested in two distinct sizes',async()=>{
   assert.equal(result.receipt.subtotal,2600);
 });
 
-test('both launch styles accept each approved size and save the exact choice',async()=>{
+test('every launch color accepts each approved size and saves the exact choice',async()=>{
   const sizes=['6','8','10','12','14','16'];
   for(const product of launchCatalog.products){
-    const variant=product.variants[0];
-    assert.deepEqual(variant.sizeOptions,sizes);
-    for(const requestedSize of sizes){
-      const input=fixture(),memory=memoryStore();
-      input.lines=[{sku:variant.sku,quantity:1,requestedSize}];
-      const result=await submitOrder(input,dependencies(memory.store));
-      assert.equal(result.status,201);assert.equal(result.receipt.subtotal,product.price);
-      assert.equal(memory.records.get(input.idempotencyKey)!.items[0].requestedSize,requestedSize);
-      assert.equal(memory.writes,1);
+    for(const variant of product.variants){
+      assert.deepEqual(variant.sizeOptions,sizes);
+      for(const requestedSize of sizes){
+        const input=fixture(),memory=memoryStore();
+        input.lines=[{sku:variant.sku,quantity:1,requestedSize}];
+        const result=await submitOrder(input,dependencies(memory.store));
+        assert.equal(result.status,201);assert.equal(result.receipt.subtotal,product.price);
+        const item=memory.records.get(input.idempotencyKey)!.items[0];
+        assert.equal(item.requestedSize,requestedSize);assert.equal(item.color,variant.color);
+        assert.equal(memory.writes,1);
+      }
     }
   }
 });
 
+test('black/pink bow is orderable alongside cream/pink without merging colors',async()=>{
+  const input=fixture(),memory=memoryStore();
+  input.lines.push({sku:'ZK006-BLACK-PINK-REQUEST',quantity:1,requestedSize:'8'});
+  const result=await submitOrder(input,dependencies(memory.store));
+  assert.equal(result.status,201);assert.equal(result.receipt.subtotal,2600);
+  assert.deepEqual(memory.records.get(input.idempotencyKey)!.items.map(item=>[item.sku,item.color,item.requestedSize,item.price]),[
+    ['ZK006-CREAM-PINK-REQUEST','Cream / Pink','8',1300],
+    ['ZK006-BLACK-PINK-REQUEST','Black / Pink','8',1300]
+  ]);
+});
+
 test('new requests reject sizes outside the approved choices before persistence',async()=>{
   for(const product of launchCatalog.products){
-    for(const requestedSize of ['4','7','18','08','8 سنوات','M','٦',7,18,null]){
-      const input:any=fixture(),memory=memoryStore();
-      input.lines=[{sku:product.variants[0].sku,quantity:1,requestedSize}];
-      await rejectsCode(()=>submitOrder(input,dependencies(memory.store)),'INVALID_SIZE',400);
-      assert.equal(memory.writes,0);
+    for(const variant of product.variants){
+      for(const requestedSize of ['4','7','18','08','8 سنوات','M','٦',7,18,null]){
+        const input:any=fixture(),memory=memoryStore();
+        input.lines=[{sku:variant.sku,quantity:1,requestedSize}];
+        await rejectsCode(()=>submitOrder(input,dependencies(memory.store)),'INVALID_SIZE',400);
+        assert.equal(memory.writes,0);
+      }
     }
   }
   const noChoices=structuredClone(launchCatalog);delete noChoices.products[0].variants[0].sizeOptions;
@@ -127,7 +144,7 @@ test('concurrent and subsequent retries create one durable order and return the 
   assert.equal(memory.writes,1);assert.equal(results.filter(result=>result.status===201).length,1);
   assert.equal(new Set(results.map(result=>result.receipt.orderId)).size,1);
   const replay=await submitOrder(input,deps);assert.equal(replay.status,200);assert.equal(replay.receipt.duplicate,true);
-  assert.equal(replay.receipt.subtotal,1300);assert.equal(replay.receipt.shipping,null);
+  assert.equal(replay.receipt.subtotal,1300);assert.equal(replay.receipt.shipping,launchCatalog.shipping['القاهرة']);
 });
 
 test('an idempotency key cannot be reused for another customer or changed cart',async()=>{
@@ -137,10 +154,22 @@ test('an idempotency key cannot be reused for another customer or changed cart',
   assert.equal(memory.writes,1);
 });
 
-test('receipt survives catalog price changes when retrying an already-saved request',async()=>{
-  const input=fixture(),memory=memoryStore();await submitOrder(input,dependencies(memory.store));
-  const changed=structuredClone(launchCatalog);changed.products[0].price=9999;
-  const replay=await submitOrder(input,dependencies(memory.store,changed));assert.equal(replay.receipt.subtotal,1300);
+test('receipt survives product and shipping price changes when retrying a saved request',async()=>{
+  const input=fixture(),memory=memoryStore();const first=await submitOrder(input,dependencies(memory.store));
+  const changed=structuredClone(launchCatalog);changed.products[0].price=9999;changed.shipping['القاهرة']=999;
+  const replay=await submitOrder(input,dependencies(memory.store,changed));
+  assert.equal(replay.receipt.subtotal,1300);assert.equal(replay.receipt.shipping,first.receipt.shipping);
+  assert.equal(replay.receipt.total,first.receipt.total);assert.equal(memory.writes,1);
+});
+
+test('legacy requests with unknown shipping retain their original null quote on retry',async()=>{
+  const input=fixture(),memory=memoryStore(),legacy=structuredClone(launchCatalog);legacy.shipping={};
+  const first=await submitOrder(input,dependencies(memory.store,legacy));
+  const replay=await submitOrder(input,dependencies(memory.store));
+  assert.equal(replay.status,200);assert.equal(replay.receipt.duplicate,true);
+  assert.equal(replay.receipt.orderId,first.receipt.orderId);
+  assert.equal(replay.receipt.shipping,null);assert.equal(replay.receipt.total,null);
+  assert.equal(replay.receipt.shippingStatus,'PENDING_CONFIRMATION');assert.equal(memory.writes,1);
 });
 
 test('persistence failure cannot return a successful receipt',async()=>{
@@ -157,6 +186,24 @@ test('explicit shipping quote is computed by the server; blank sheet fees are ex
   assert.equal(result.receipt.shipping,80);assert.equal(result.receipt.total,1380);
   const parsed=catalogFromRows({products:[],variants:[],shipping:[['Governorate','FeeEGP','Active'],['القاهرة','',true],['الجيزة',0,true],['الشرقية',70,true]]});
   assert.equal(parsed.shipping['القاهرة'],undefined);assert.equal(parsed.shipping['الجيزة'],0);assert.equal(parsed.shipping['الشرقية'],70);
+});
+
+test('each governorate uses its server fee once per order and ignores forged shipping totals',async()=>{
+  assert.deepEqual(Object.keys(launchCatalog.shipping).sort(),[...GOVERNORATES].sort());
+  for(const governorate of GOVERNORATES){
+    const input=fixture(),memory=memoryStore();input.customer.governorate=governorate;
+    input.lines.push({sku:'ZK006-BLACK-PINK-REQUEST',quantity:2,requestedSize:'6'});
+    input.lines.push({sku:'ZK007-BLACK-LILAC-REQUEST',quantity:1,requestedSize:'16'});
+    const expectedFee=launchCatalog.shipping[governorate];
+    assert(Number.isSafeInteger(expectedFee)&&expectedFee>0);
+    const result=await submitOrder({...input,shipping:0,subtotal:1,total:1},dependencies(memory.store));
+    assert.equal(result.receipt.subtotal,5000);assert.equal(result.receipt.shipping,expectedFee);
+    assert.equal(result.receipt.total,5000+expectedFee);assert.equal(result.receipt.shippingStatus,'QUOTED');
+    assert.equal(result.receipt.status,'PENDING_CONFIRMATION');
+    const saved=memory.records.get(input.idempotencyKey)!;
+    assert.equal(saved.shipping,expectedFee);assert.equal(saved.total,result.receipt.total);
+    assert.match(result.receipt.message,/شامل مصاريف الشحن/);
+  }
 });
 
 test('Blob adapter writes private create-only records and recovers a lost acknowledgement',async()=>{

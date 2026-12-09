@@ -132,8 +132,10 @@ export async function submitOrder(input: unknown, dependencies: OrderDependencie
     createdAt, environment: dependencies.environment, status: 'PENDING_CONFIRMATION', customer: request.customer, items,
     subtotal, shipping, total: shipping === null ? null : subtotal + shipping,
     shippingStatus: shipping === null ? 'PENDING_CONFIRMATION' : 'QUOTED',
-    message: 'استلمنا طلبك. هنتواصل معاك لتأكيد المقاس والتوفر ومصاريف الشحن قبل تجهيز الطلب. الدفع عند الاستلام.',
-    terms: {version: '2026-12-08', acceptedAt: createdAt}
+    message: shipping === null
+      ? 'استلمنا طلبك. هنتواصل معاك لتأكيد المقاس والتوفر ومصاريف الشحن قبل تجهيز الطلب. الدفع عند الاستلام.'
+      : 'استلمنا طلبك. الإجمالي شامل مصاريف الشحن الموضحة للطلب كله. هنتواصل معاك لتأكيد المقاس والتوفر وإمكانية التوصيل قبل التجهيز. الدفع عند الاستلام.',
+    terms: {version: '2026-12-09', acceptedAt: createdAt}
   };
   const created = await dependencies.store.create(request.idempotencyKey, order);
   if (!created) {
