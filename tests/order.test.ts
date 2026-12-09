@@ -75,6 +75,52 @@ test('same product can be requested in two distinct sizes',async()=>{
   assert.equal(result.receipt.subtotal,2600);
 });
 
+test('both launch styles accept each approved size and save the exact choice',async()=>{
+  const sizes=['6','8','10','12','14','16'];
+  for(const product of launchCatalog.products){
+    const variant=product.variants[0];
+    assert.deepEqual(variant.sizeOptions,sizes);
+    for(const requestedSize of sizes){
+      const input=fixture(),memory=memoryStore();
+      input.lines=[{sku:variant.sku,quantity:1,requestedSize}];
+      const result=await submitOrder(input,dependencies(memory.store));
+      assert.equal(result.status,201);assert.equal(result.receipt.subtotal,product.price);
+      assert.equal(memory.records.get(input.idempotencyKey)!.items[0].requestedSize,requestedSize);
+      assert.equal(memory.writes,1);
+    }
+  }
+});
+
+test('new requests reject sizes outside the approved choices before persistence',async()=>{
+  for(const product of launchCatalog.products){
+    for(const requestedSize of ['4','7','18','08','8 سنوات','M','٦',7,18,null]){
+      const input:any=fixture(),memory=memoryStore();
+      input.lines=[{sku:product.variants[0].sku,quantity:1,requestedSize}];
+      await rejectsCode(()=>submitOrder(input,dependencies(memory.store)),'INVALID_SIZE',400);
+      assert.equal(memory.writes,0);
+    }
+  }
+  const noChoices=structuredClone(launchCatalog);delete noChoices.products[0].variants[0].sizeOptions;
+  const memory=memoryStore();
+  await rejectsCode(()=>submitOrder(fixture(),dependencies(memory.store,noChoices)),'INVALID_SIZE',400);
+  assert.equal(memory.writes,0);
+});
+
+test('saved legacy free-text size replays safely after the catalog restricts size choices',async()=>{
+  const input=fixture(),memory=memoryStore(),legacy=structuredClone(launchCatalog);
+  input.lines[0].requestedSize='عمر 9 سنوات';
+  // Seed a saved request using its historical catalog, then apply today's approved choices.
+  legacy.products[0].variants[0].sizeOptions=[input.lines[0].requestedSize];
+  const first=await submitOrder(input,dependencies(memory.store,legacy));
+  const replay=await submitOrder(input,dependencies(memory.store));
+  assert.equal(replay.status,200);assert.equal(replay.receipt.duplicate,true);
+  assert.equal(replay.receipt.orderId,first.receipt.orderId);assert.equal(replay.receipt.subtotal,1300);
+  assert.equal(memory.writes,1);
+  assert.equal(memory.records.get(input.idempotencyKey)!.items[0].requestedSize,'عمر 9 سنوات');
+  await rejectsCode(()=>submitOrder({...input,idempotencyKey:randomUUID()},dependencies(memory.store)),'INVALID_SIZE',400);
+  assert.equal(memory.writes,1);
+});
+
 test('concurrent and subsequent retries create one durable order and return the same full receipt',async()=>{
   const input=fixture(),memory=memoryStore(),deps=dependencies(memory.store);
   const results=await Promise.all(Array.from({length:12},()=>submitOrder(input,deps)));

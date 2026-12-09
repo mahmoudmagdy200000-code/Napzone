@@ -13,7 +13,7 @@ The Black / Pink Bow photographs remain available to view, but that color has no
 
 ## Confirmation before dispatch
 
-Orders are requests pending a phone confirmation, paid by cash on delivery. The customer supplies the requested size. No stock count or guaranteed size availability is invented. Unknown shipping remains `null`, and the checkout explicitly says that the delivery charge and final total will be confirmed before dispatch. It must never be represented as free shipping.
+Orders are requests pending a phone confirmation, paid by cash on delivery. On 9 December 2026 the owner approved sizes 6, 8, 10, 12, 14 and 16 for both launch outfits. The customer selects one of these six values; there is no free-text size entry. The API validates the selected size against the catalog before saving a new request. Existing saved requests keep their original receipt on retry. No stock count or guaranteed size availability is invented. Unknown shipping remains `null`, and the checkout explicitly says that the delivery charge and final total will be confirmed before dispatch. It must never be represented as free shipping.
 
 The operator reviews each saved order, contacts the customer, agrees the size, availability and delivery charge, and only then arranges shipment. A website receipt is not a stock reservation, payment receipt or dispatch confirmation.
 

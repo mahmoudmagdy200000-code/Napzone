@@ -65,7 +65,9 @@ function normalizeRequest(input: unknown) {
   const lines: RequestedLine[] = body.lines.map(value => {
     if (!value || typeof value !== 'object' || Array.isArray(value)) return invalid('INVALID_CART', 'بيانات الموديلات غير صحيحة.');
     const line = value as Record<string, unknown>;
-    const sku = field(line.sku, 80), requestedSize = field(line.requestedSize, 40);
+    const sku = field(line.sku, 80);
+    if (typeof line.requestedSize !== 'string') return invalid('INVALID_SIZE', 'برجاء اختيار المقاس من المقاسات المتاحة.');
+    const requestedSize = field(line.requestedSize, 40);
     if (!sku || !/^[A-Za-z0-9_-]+$/.test(sku) || !Number.isInteger(line.quantity)
       || Number(line.quantity) < 1 || Number(line.quantity) > 15) return invalid('INVALID_CART', 'الكمية المطلوبة غير صحيحة.');
     if (!requestedSize) return invalid('INVALID_SIZE', 'برجاء تحديد المقاس المطلوب لكل طقم.');
@@ -110,7 +112,10 @@ export async function submitOrder(input: unknown, dependencies: OrderDependencie
     } else if (!Number.isFinite(variant.stock) || variant.stock < quantity) {
       throw new OrderError(409, 'ITEM_UNAVAILABLE', 'الكمية المطلوبة غير متاحة. راجع السلة من فضلك.');
     }
-    if (!variant.requestSize && line.requestedSize !== variant.size) throw new OrderError(400, 'INVALID_SIZE', 'المقاس المختار لا يطابق الموديل.');
+    const validSize = variant.requestSize
+      ? variant.sizeOptions?.includes(line.requestedSize) === true
+      : line.requestedSize === variant.size;
+    if (!validSize) throw new OrderError(400, 'INVALID_SIZE', 'برجاء اختيار المقاس من المقاسات المتاحة لهذا الموديل.');
     return {...line, productId: product.id, productName: product.name, color: variant.color, price: product.price};
   });
   const fee = catalog.shipping[request.customer.governorate];
