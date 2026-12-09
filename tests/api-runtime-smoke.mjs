@@ -16,17 +16,19 @@ try {
     '--outDir', output, '--rootDir', root,
     '--target', 'ES2022', '--module', 'NodeNext', '--moduleResolution', 'NodeNext',
     '--strict', '--skipLibCheck',
-    'api/catalog.ts', 'api/order.ts'
+    'api/catalog.ts', 'api/order.ts', 'api/notifications.ts'
   ], { cwd: root, stdio: 'inherit' });
   assert.equal(compile.status, 0, 'The API must compile as native Node ES modules');
   await writeFile(join(output, 'package.json'), '{"type":"module"}\n');
 
   const catalogUrl = pathToFileURL(join(output, 'api/catalog.js')).href;
   const orderUrl = pathToFileURL(join(output, 'api/order.js')).href;
+  const notificationsUrl = pathToFileURL(join(output, 'api/notifications.js')).href;
   const script = `
     import assert from 'node:assert/strict';
     import catalog from ${JSON.stringify(catalogUrl)};
     import order from ${JSON.stringify(orderUrl)};
+    import notifications from ${JSON.stringify(notificationsUrl)};
     function response() {
       return {
         statusCode: 200, body: undefined,
@@ -43,6 +45,10 @@ try {
     const orderResponse = response();
     await order({method: 'GET'}, orderResponse);
     assert.equal(orderResponse.statusCode, 405);
+    const notificationsResponse = response();
+    await notifications({method: 'GET', headers: {}}, notificationsResponse);
+    assert.equal(notificationsResponse.statusCode, 401);
+    assert.deepEqual(notificationsResponse.body, {error: 'Unauthorized'});
     console.log('Native ESM API import and handler smoke test passed.');
   `;
   const runtime = spawnSync(process.execPath, ['--input-type=module', '--eval', script], {
