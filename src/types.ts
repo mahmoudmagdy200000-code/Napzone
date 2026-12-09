@@ -6,6 +6,8 @@ export interface ProductVariant {
   /** null means availability must be confirmed, never an asserted stock count. */
   stock: number | null;
   requestSize?: boolean;
+  /** Approved choices for a size-request variant; availability is confirmed separately. */
+  sizeOptions?: string[];
 }
 
 export interface ProductColorway {
