@@ -24,3 +24,9 @@ Orders remain pending until the customer is contacted to confirm the selected it
 ## Order receipt
 
 A successful request displays an order number, item subtotal, shipping charge and total. Customers should keep the order number for follow-up. Previously accepted requests retain their original amount when retried; an unknown historical shipping fee remains explicitly subject to confirmation. An order receipt does not claim payment, stock reservation or dispatch.
+
+## Merchant alerts
+
+The store supports private Telegram order alerts after the owner connects a bot and their private chat. Alerts show the saved order number, chosen items, sizes, quantities and quoted total so the owner can follow up. Saving an order does not depend on notification delivery; a delayed alert does not cancel an accepted customer request.
+
+Preview and development sessions do not send merchant alerts. Historical orders from before the notification feature are not sent automatically. Telegram delivery can occasionally repeat after an ambiguous network failure, so repeated alerts with the same order number should be handled as one order.

@@ -5,8 +5,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 const directory = await mkdtemp(join(tmpdir(), 'zoki-orders-'));
 try {
-  const output = join(directory, 'order.test.cjs');
-  await build({entryPoints:['tests/order.test.ts'], bundle:true, platform:'node', format:'cjs', outfile:output, logLevel:'warning'});
-  const result = spawnSync(process.execPath, ['--test', output], {stdio:'inherit', env:process.env});
+  const suites = ['order', 'telegram', 'notifications', 'notification-handlers'];
+  await build({entryPoints:suites.map(name => `tests/${name}.test.ts`), bundle:true, platform:'node', format:'cjs', outdir:directory, outExtension:{'.js':'.cjs'}, logLevel:'warning'});
+  const result = spawnSync(process.execPath, ['--test', ...suites.map(name => join(directory, `${name}.test.cjs`))], {stdio:'inherit', env:process.env});
   process.exitCode = result.status ?? 1;
 } finally { await rm(directory, {recursive:true, force:true}); }
