@@ -2,7 +2,7 @@ import type { Product, ProductColorway } from '../types.js';
 
 // The owner's chosen campaign image stays independent of the displayed assortment.
 export const heroImage = '/images/ZK001/gray-urban.webp';
-const storefrontProductIds = new Set(['ZK006', 'ZK007']);
+const storefrontProductIds = new Set(['ZK006', 'ZK007', 'ZK008']);
 
 const galleryViews = [
   'front', 'three-quarter', 'side', 'flat-lay', 'hoodie-detail', 'pants-detail'
@@ -50,14 +50,30 @@ export const catworkPresentation = {
   colorways: catworkColorways
 };
 
+export const royalKnitColorways: ProductColorway[] = [
+  {id: 'ivory', color: 'Ivory', labelAr: 'أوف وايت', labelEn: 'Ivory', swatches: ['#e8dfcf'], images: ['/images/ZK008/ivory/front.webp']},
+  {id: 'grey', color: 'Grey', labelAr: 'رمادي', labelEn: 'Grey', swatches: ['#a3a3a5'], images: ['/images/ZK008/grey/front.webp']},
+  {id: 'chocolate', color: 'Chocolate', labelAr: 'بني', labelEn: 'Chocolate', swatches: ['#65382a'], images: ['/images/ZK008/chocolate/front.webp']},
+  {id: 'burgundy', color: 'Burgundy', labelAr: 'نبيتي', labelEn: 'Burgundy', swatches: ['#781d36'], images: ['/images/ZK008/burgundy/front.webp']}
+];
+
+export const royalKnitPresentation = {
+  name: 'Royal Knit Set',
+  subtitle: 'طقم جاكيت تريكو بسوستة وبنطلون واسع',
+  description: 'طقم من قطعتين بتصميم شتوي أنيق: جاكيت بياقة عالية وسوستة أمامية وتفاصيل بارزة وأزرار معدنية، مع بنطلون واسع بتفاصيل متناسقة عند الأطراف. متاح بأربع درجات ألوان. الإكسسوارات للتنسيق فقط وغير مشمولة في سعر الطقم.',
+  images: royalKnitColorways[0].images,
+  colorways: royalKnitColorways
+};
+
 /** Keep curated color galleries when the private catalog connection is enabled. */
 export function withProductPresentation(product: Product): Product {
   if (product.id === 'ZK006') return {...product, ...bowPresentation};
   if (product.id === 'ZK007') return {...product, ...catworkPresentation};
+  if (product.id === 'ZK008') return {...product, ...royalKnitPresentation};
   return product;
 }
 
-/** Only the two owner-selected models belong to this launch collection. */
+/** Only the owner-selected models belong to this launch collection. */
 export function storefrontProducts(products: Product[]): Product[] {
   return products.filter(product => storefrontProductIds.has(product.id)).map(withProductPresentation);
 }

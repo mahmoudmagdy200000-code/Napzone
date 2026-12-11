@@ -40,7 +40,11 @@ try {
     const catalogResponse = response();
     await catalog({method: 'GET'}, catalogResponse);
     assert.equal(catalogResponse.statusCode, 200);
-    assert.deepEqual(catalogResponse.body.products.map(product => product.price), [1300, 1100]);
+    assert.deepEqual(catalogResponse.body.products.map(product => product.price), [1300, 1100, 1100]);
+    const knit = catalogResponse.body.products.find(product => product.id === 'ZK008');
+    assert.equal(knit.price, 1100);
+    assert.deepEqual(knit.variants.map(v => v.color), ['Ivory', 'Grey', 'Chocolate', 'Burgundy']);
+    assert.equal(knit.colorways.length, 4);
     assert.equal(catalogResponse.body.checkoutEnabled, false);
     const orderResponse = response();
     await order({method: 'GET'}, orderResponse);
