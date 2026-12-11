@@ -4,6 +4,13 @@ import { OrderError, submitOrder } from './_order-core.js';
 import { orderEnvironment, orderStore, storageReady } from './_order-store.js';
 import { waitUntil } from '@vercel/functions';
 import { notifyOrder } from './_order-notifications.js';
+import { notifyOrderEmail } from './_order-email.js';
+
+async function notifyMerchant(key:string):ReturnType<typeof notifyOrder>{
+  const [telegram,email]=await Promise.allSettled([notifyOrder(key),notifyOrderEmail(key)]);
+  if(email.status==='rejected')console.warn('ZOKI_EMAIL_DEFERRED');
+  return telegram.status==='fulfilled'?telegram.value:{outcome:'pending'};
+}
 
 type HandlerDependencies = {
   submit: typeof submitOrder;
@@ -12,7 +19,7 @@ type HandlerDependencies = {
 };
 
 export function createOrderHandler(overrides: Partial<HandlerDependencies> = {}) {
-  const dependencies: HandlerDependencies = {submit: submitOrder, notify: notifyOrder, background: waitUntil, ...overrides};
+  const dependencies: HandlerDependencies = {submit: submitOrder, notify: notifyMerchant, background: waitUntil, ...overrides};
   return async function handler(req: any, res: any) {
     noStore(res);
     if (req.method !== 'POST') return res.status(405).json({code: 'METHOD_NOT_ALLOWED', error: 'Method not allowed'});
