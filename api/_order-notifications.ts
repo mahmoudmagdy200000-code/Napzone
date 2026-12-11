@@ -76,7 +76,7 @@ function recoveryFrom(value: unknown): RecoveryState {
 }
 
 /** Separate private metadata only. Immutable customer orders remain the durable source of work. */
-export function createBlobNotificationStore(client: NotificationBlobClient = {get, put, list}): NotificationStore {
+export function createBlobNotificationStore(client: NotificationBlobClient = {get, put, list}, prefix = PREFIX): NotificationStore {
   async function read(path: string): Promise<Versioned<unknown> | null> {
     const result = await client.get(path, {access: 'private', useCache: false, abortSignal: AbortSignal.timeout(STORAGE_TIMEOUT_MS)});
     if (!result) return null;
@@ -92,7 +92,7 @@ export function createBlobNotificationStore(client: NotificationBlobClient = {ge
   }
   const statePath = (key: string): string => {
     if (!KEY.test(key)) throw new Error('Invalid notification key');
-    return `${PREFIX}/orders/${key}.json`;
+    return `${prefix}/orders/${key}.json`;
   };
   return {
     async readState(key) {
@@ -101,10 +101,10 @@ export function createBlobNotificationStore(client: NotificationBlobClient = {ge
     },
     writeState: (key, value, etag) => write(statePath(key), stateFrom(value, key), etag),
     async readRecovery() {
-      const result = await read(`${PREFIX}/recovery.json`);
+      const result = await read(`${prefix}/recovery.json`);
       return result && {value: recoveryFrom(result.value), etag: result.etag};
     },
-    writeRecovery: (value, etag) => write(`${PREFIX}/recovery.json`, recoveryFrom(value), etag),
+    writeRecovery: (value, etag) => write(`${prefix}/recovery.json`, recoveryFrom(value), etag),
     async listOrders(cursor, limit) {
       const result = await client.list({prefix: 'production/orders/', limit,
         ...(cursor === null ? {} : {cursor}), abortSignal: AbortSignal.timeout(STORAGE_TIMEOUT_MS)});
