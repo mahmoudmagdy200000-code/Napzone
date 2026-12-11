@@ -27,6 +27,6 @@ export default async function handler(req:any,res:any){
       cursor=page.hasMore?page.cursor:undefined;
     }while(cursor);
     console.info('ZOKI_ORDER_COUNT_AUDIT',JSON.stringify({stored,test,other,unreadable}));
-    return res.status(204).end();
+    return res.status(200).json({stored,test,other,unreadable});
   }catch{console.error('ZOKI_ORDER_COUNT_AUDIT_FAILED');return res.status(503).end();}
 }
