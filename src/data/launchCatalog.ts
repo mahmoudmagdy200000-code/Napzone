@@ -1,5 +1,5 @@
 import type { Catalog } from '../types.js';
-import { bowPresentation, catworkPresentation } from './productPresentation.js';
+import { bowPresentation, catworkPresentation, royalKnitPresentation } from './productPresentation.js';
 
 const launchSizes = ['6', '8', '10', '12', '14', '16'];
 
@@ -33,6 +33,22 @@ export const launchCatalog: Catalog = {
       id: 'ZK007', ...catworkPresentation, category: 'أطقم', price: 1100, featured: false,
       variants: [{
         sku: 'ZK007-BLACK-LILAC-REQUEST', productId: 'ZK007', color: 'Black / Lilac',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }]
+    },
+    {
+      id: 'ZK008', ...royalKnitPresentation, category: 'أطقم', price: 1100, featured: false,
+      variants: [{
+        sku: 'ZK008-IVORY-REQUEST', productId: 'ZK008', color: 'Ivory',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }, {
+        sku: 'ZK008-GREY-REQUEST', productId: 'ZK008', color: 'Grey',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }, {
+        sku: 'ZK008-CHOCOLATE-REQUEST', productId: 'ZK008', color: 'Chocolate',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }, {
+        sku: 'ZK008-BURGUNDY-REQUEST', productId: 'ZK008', color: 'Burgundy',
         size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
       }]
     }
