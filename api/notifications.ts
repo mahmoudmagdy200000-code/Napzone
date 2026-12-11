@@ -1,8 +1,16 @@
 import { timingSafeEqual } from 'node:crypto';
 import { noStore } from './_sheets.js';
 import { retryOrderNotifications } from './_order-notifications.js';
+import { recoverSheetsOrders } from './_order-sheets.js';
 
-export function createNotificationsHandler(run = retryOrderNotifications) {
+async function recoverMerchant():ReturnType<typeof retryOrderNotifications>{
+  const [telegram,sheets]=await Promise.allSettled([retryOrderNotifications(),recoverSheetsOrders()]);
+  if(sheets.status==='fulfilled')console.info('ZOKI_SHEETS_RECOVERY',sheets.value);
+  else console.warn('ZOKI_SHEETS_RECOVERY_DEFERRED');
+  return telegram.status==='fulfilled'?telegram.value:{outcome:'unavailable',scanned:0,sent:0,pending:0};
+}
+
+export function createNotificationsHandler(run = recoverMerchant) {
   return async function handler(req: any, res: any) {
     noStore(res);
     if (req.method !== 'GET') return res.status(405).json({error: 'Method not allowed'});
