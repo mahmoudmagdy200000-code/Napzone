@@ -9,11 +9,13 @@ The public storefront is https://zokikids.vercel.app. Orders are open with cash 
 | Papillon Bow Set / ZK006 | Cream / Pink and Black / Pink | EGP 1,300 |
 | Catwork Lilac Set / ZK007 / Fashion Mood | Black / Lilac | EGP 1,100 |
 
+| Royal Knit Set / ZK008 | Ivory, Grey, Chocolate, Burgundy | EGP 1,100 |
+
 Both Bow colorways belong to the same product and have their own original photo gallery. The original gray hero image remains a campaign image only.
 
 ## Selecting a size
 
-All three colorways offer the approved choices **6, 8, 10, 12, 14 and 16**. Customers choose a size from the dropdown before adding an item to the bag; there is no free-text size entry. Color and size appear in the cart and order summary. Availability is confirmed before preparing the order.
+All listed colorways offer the approved choices **6, 8, 10, 12, 14 and 16**. Customers choose a size from the dropdown before adding an item to the bag; there is no free-text size entry. Color and size appear in the cart and order summary. Availability is confirmed before preparing the order.
 
 ## Shipping and totals
 
