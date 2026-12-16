@@ -1,5 +1,5 @@
 import type { Catalog } from '../types.js';
-import { bowPresentation, catworkPresentation, royalKnitPresentation } from './productPresentation.js';
+import { bowPresentation, catworkPresentation, royalKnitPresentation, fuchsiaPresentation } from './productPresentation.js';
 
 const launchSizes = ['6', '8', '10', '12', '14', '16'];
 
@@ -51,6 +51,10 @@ export const launchCatalog: Catalog = {
         sku: 'ZK008-BURGUNDY-REQUEST', productId: 'ZK008', color: 'Burgundy',
         size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
       }]
+    },
+    {
+      // Display only. No SKU until price and sizes are confirmed.
+      id: 'ZK009', ...fuchsiaPresentation, category: 'أطقم', price: 0, featured: false, variants: []
     }
   ]
 };

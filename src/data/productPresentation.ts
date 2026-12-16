@@ -2,7 +2,7 @@ import type { Product, ProductColorway } from '../types.js';
 
 // The owner's chosen campaign image stays independent of the displayed assortment.
 export const heroImage = '/images/ZK001/gray-urban.webp';
-const storefrontProductIds = new Set(['ZK006', 'ZK007', 'ZK008']);
+const storefrontProductIds = new Set(['ZK006', 'ZK007', 'ZK008', 'ZK009']);
 
 const galleryViews = [
   'front', 'three-quarter', 'side', 'flat-lay', 'hoodie-detail', 'pants-detail'
@@ -65,11 +65,27 @@ export const royalKnitPresentation = {
   colorways: royalKnitColorways
 };
 
+const fuchsiaColorways: ProductColorway[] = [{
+  id: 'fuchsia', color: 'Fuchsia', labelAr: 'فوشيا', labelEn: 'Fuchsia',
+  swatches: ['#de367a'],
+  images: ['front', 'three-quarter', 'back', 'pants-detail', 'flat-lay']
+    .map(view => `/images/ZK009/fuchsia/${view}.webp`)
+}];
+
+export const fuchsiaPresentation = {
+  name: 'Fuchsia Cargo Set',
+  subtitle: 'طقم فوشيا بهودي بسوستة وبنطلون كارجو واسع',
+  description: 'هودي بجيبين قدّام وسوستة بنفس لون الطقم، مع بنطلون واسع بوسط مطاطي ورباط وجيوب جانبية كبيرة. خط أبيض رفيع بيحدّد الجيوب وبيكمّل على جانبي البنطلون.',
+  images: fuchsiaColorways[0].images,
+  colorways: fuchsiaColorways
+};
+
 /** Keep curated color galleries when the private catalog connection is enabled. */
 export function withProductPresentation(product: Product): Product {
   if (product.id === 'ZK006') return {...product, ...bowPresentation};
   if (product.id === 'ZK007') return {...product, ...catworkPresentation};
   if (product.id === 'ZK008') return {...product, ...royalKnitPresentation};
+  if (product.id === 'ZK009') return {...product, ...fuchsiaPresentation};
   return product;
 }
 

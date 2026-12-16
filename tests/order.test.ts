@@ -43,7 +43,7 @@ test('trusted prices and color/size snapshots; unknown shipping never becomes fr
 });
 
 test('unknown color, unknown SKU and retired styles cannot be ordered',async()=>{
-  for(const sku of ['ZK006-BLUE-REQUEST','ZK001-6','FORGED']) {
+  for(const sku of ['ZK006-BLUE-REQUEST','ZK001-6','ZK009-FUCHSIA-REQUEST','FORGED']) {
     const input=fixture(); input.lines[0].sku=sku;
     await rejectsCode(()=>submitOrder(input,dependencies(memoryStore().store)),'ITEM_UNAVAILABLE',409);
   }
