@@ -53,8 +53,11 @@ export const launchCatalog: Catalog = {
       }]
     },
     {
-      // Display only. No SKU until price and sizes are confirmed.
-      id: 'ZK009', ...fuchsiaPresentation, category: 'أطقم', price: 0, featured: false, variants: []
+      id: 'ZK009', ...fuchsiaPresentation, category: 'أطقم', price: 1300, featured: false,
+      variants: [{
+        sku: 'ZK009-FUCHSIA-REQUEST', productId: 'ZK009', color: 'Fuchsia',
+        size: 'اختاري المقاس', stock: null, requestSize: true, sizeOptions: [...launchSizes]
+      }]
     }
   ]
 };

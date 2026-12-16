@@ -43,7 +43,7 @@ test('trusted prices and color/size snapshots; unknown shipping never becomes fr
 });
 
 test('unknown color, unknown SKU and retired styles cannot be ordered',async()=>{
-  for(const sku of ['ZK006-BLUE-REQUEST','ZK001-6','ZK009-FUCHSIA-REQUEST','FORGED']) {
+  for(const sku of ['ZK006-BLUE-REQUEST','ZK001-6','FORGED']) {
     const input=fixture(); input.lines[0].sku=sku;
     await rejectsCode(()=>submitOrder(input,dependencies(memoryStore().store)),'ITEM_UNAVAILABLE',409);
   }
@@ -230,4 +230,13 @@ test('HTTP boundary rejects disabled checkout, cross-origin posts and oversized 
     res=response();await handler({method:'POST',headers:{'content-type':'application/json','content-length':'30000'},body:fixture()},res);assert.equal(res.statusCode,413);
     res=response();await handler({method:'GET',headers:{}},res);assert.equal(res.statusCode,405);
   }finally{if(oldEnabled===undefined)delete process.env.ZOKI_CHECKOUT_ENABLED;else process.env.ZOKI_CHECKOUT_ENABLED=oldEnabled;if(oldToken===undefined)delete process.env.BLOB_READ_WRITE_TOKEN;else process.env.BLOB_READ_WRITE_TOKEN=oldToken;}
+});
+
+test('Fuchsia Cargo order preserves size and adds shipping once', async()=>{
+  const memory=memoryStore(),input=fixture();
+  input.lines=[{sku:'ZK009-FUCHSIA-REQUEST',quantity:2,requestedSize:'12'}];
+  const result=await submitOrder(input,dependencies(memory.store));
+  assert.equal(result.receipt.total,2*1300+120);
+  const item=memory.records.get(input.idempotencyKey)!.items[0];
+  assert.deepEqual([item.color,item.requestedSize,item.price],['Fuchsia','12',1300]);
 });

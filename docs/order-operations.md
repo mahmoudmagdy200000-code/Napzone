@@ -8,8 +8,8 @@ The public storefront is https://zokikids.vercel.app. Orders are open with cash 
 | --- | --- | --- |
 | Papillon Bow Set / ZK006 | Cream / Pink and Black / Pink | EGP 1,300 |
 | Catwork Lilac Set / ZK007 / Fashion Mood | Black / Lilac | EGP 1,100 |
-
 | Royal Knit Set / ZK008 | Ivory, Grey, Chocolate, Burgundy | EGP 1,100 |
+| Fuchsia Cargo Set / ZK009 | Fuchsia | EGP 1,300 |
 
 Both Bow colorways belong to the same product and have their own original photo gallery. The original gray hero image remains a campaign image only.
 
