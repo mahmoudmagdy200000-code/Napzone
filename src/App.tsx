@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Check, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Check, Loader2, Menu, Minus, Plus, ShoppingBag, Trash2, Truck, X } from 'lucide-react';
 import type { CartLine, Catalog, ConfirmedOrder, Product, ProductColorway } from './types';
 import { GOVERNORATES, formatPrice, normalizePhone } from './types';
 import { cartLineKey, fetchCatalog, resolveCart } from './lib/catalog';
@@ -9,6 +9,17 @@ import { heroImage } from './data/productPresentation';
 type Language = 'ar' | 'en';
 type Customer = {name:string; phone:string; governorate:string; address:string; notes:string; accepted:boolean};
 type Status = 'idle' | 'submitting' | 'success' | 'error';
+type CheckoutField = 'name' | 'phone' | 'governorate' | 'address' | 'accepted';
+const checkoutFieldIds: Record<CheckoutField,string> = {name:'customer-name',phone:'customer-phone',governorate:'customer-governorate',address:'customer-address',accepted:'customer-accepted'};
+function validateCustomer(customer:Customer,lang:Language):Partial<Record<CheckoutField,string>> {
+  const errors:Partial<Record<CheckoutField,string>>={};
+  if(customer.name.trim().replace(/\s+/g,' ').length<3)errors.name=lang==='ar'?'اكتبي الاسم بالكامل (٣ حروف على الأقل).':'Enter your full name (at least 3 characters).';
+  if(!/^01[0125]\d{8}$/.test(normalizePhone(customer.phone)))errors.phone=lang==='ar'?'اكتبي رقم موبايل مصري صحيح من ١١ رقم.':'Enter a valid 11-digit Egyptian mobile number.';
+  if(!GOVERNORATES.some(g=>g===customer.governorate))errors.governorate=lang==='ar'?'اختاري المحافظة.':'Choose your governorate.';
+  if(customer.address.trim().replace(/\s+/g,' ').length<10)errors.address=lang==='ar'?'اكتبي عنوانًا واضحًا: المنطقة، الشارع ورقم العقار (١٠ حروف على الأقل).':'Enter a detailed address (at least 10 characters).';
+  if(!customer.accepted)errors.accepted=lang==='ar'?'وافقي على تفاصيل الطلب والخصوصية قبل الإرسال.':'Accept the order and privacy terms before submitting.';
+  return errors;
+}
 type Attempt = {key:string; body:string; createdAt:number};
 type RestoredAttempt = {attempt:Attempt;customer:Customer;lines:CartLine[];website:string};
 const initialCustomer: Customer = {name:'',phone:'',governorate:'',address:'',notes:'',accepted:false};
@@ -97,6 +108,7 @@ export default function App() {
   const [cartOpen,setCartOpen] = useState(false);
   const [checkoutOpen,setCheckoutOpen] = useState(Boolean(restoredAttempt));
   const [customer,setCustomer] = useState<Customer>(restoredAttempt?.customer||initialCustomer);
+  const [validationAttempted,setValidationAttempted] = useState(false);
   const [website,setWebsite] = useState(restoredAttempt?.website||'');
   const [status,setStatus] = useState<Status>(restoredAttempt?'error':'idle');
   const [confirmation,setConfirmation] = useState<ConfirmedOrder|null>(null);
@@ -106,6 +118,10 @@ export default function App() {
   const [attempt,setAttempt] = useState<Attempt|null>(restoredAttempt?.attempt||null);
   const [confirmNewAttempt,setConfirmNewAttempt] = useState(false);
   const attemptRef = useRef<Attempt|null>(restoredAttempt?.attempt||null);
+  const fieldErrors:Partial<Record<CheckoutField,string>>=validationAttempted&&!attempt?validateCustomer(customer,lang):{};
+  const invalidCount=Object.keys(fieldErrors).length;
+  const fieldA11y=(field:CheckoutField)=>({'aria-invalid':Boolean(fieldErrors[field]),'aria-describedby':fieldErrors[field]?checkoutFieldIds[field]+'-error':undefined});
+  const fieldMessage=(field:CheckoutField)=>fieldErrors[field]?<span id={checkoutFieldIds[field]+'-error'} className="block mt-1 text-sm font-medium text-red-700 leading-relaxed">{fieldErrors[field]}</span>:null;
   const inFlightRef = useRef(false);
   const productDialogRef = useRef<HTMLDivElement>(null);
   const cartDialogRef = useRef<HTMLElement>(null);
@@ -227,7 +243,7 @@ export default function App() {
   const checkout=()=>{
     if(demo||(!cartLines.length&&!attemptRef.current)||inFlightRef.current)return;
     setCartOpen(false);setCheckoutOpen(true);
-    if(!attemptRef.current){setStatus('idle');setError('');setConfirmation(null);}
+    if(!attemptRef.current){setStatus('idle');setError('');setConfirmation(null);setValidationAttempted(false);}
   };
   const editAttempt=()=>{
     if(inFlightRef.current||!confirmNewAttempt)return;
@@ -243,14 +259,25 @@ export default function App() {
     if(inFlightRef.current||demo)return;
     let currentAttempt=attemptRef.current;
     if(!currentAttempt){
-      if(customer.name.trim().length<3){setError('اكتب الاسم بالكامل، ٣ حروف على الأقل.');return;}
+      setValidationAttempted(true);setError('');
+      const errors=validateCustomer(customer,lang);
+      const first=(Object.keys(errors) as CheckoutField[])[0];
+      if(first){
+        window.requestAnimationFrame(()=>{
+          const control=document.getElementById(checkoutFieldIds[first]);
+          control?.focus({preventScroll:true});
+          control?.scrollIntoView({block:'center',behavior:'auto'});
+        });
+        return;
+      }
       const phone=normalizePhone(customer.phone);
-      if(!/^01[0125]\d{8}$/.test(phone)){setError('اكتب رقم موبايل مصري صحيح من ١١ رقم.');return;}
-      if(!GOVERNORATES.some(g=>g===customer.governorate)||customer.address.trim().length<10){setError('اختار المحافظة واكتب العنوان بالتفصيل.');return;}
-      if(!customer.accepted){setError('وافق على تفاصيل تأكيد الطلب واستخدام بيانات التوصيل أولًا.');return;}
       if(!cartLines.length||cartLines.length!==cart.length){setError('السلة اتغيرت. راجع المنتجات قبل إرسال الطلب.');setCheckoutOpen(false);setCartOpen(true);return;}
       if(cartLines.some(line=>line.variant.requestSize&&!line.variant.sizeOptions?.includes(line.requestedSize||''))){setError('اختاري مقاسًا من المقاسات المتاحة لكل قطعة قبل إرسال الطلب.');return;}
-      const key=crypto.randomUUID();
+      let key:string;
+      try{key=crypto.randomUUID();}catch{
+        setError(label(lang,'تعذر بدء الطلب. افتحي الموقع في متصفح حديث وحاولي مرة أخرى.','Unable to start the order. Open the site in a modern browser and try again.'));
+        return;
+      }
       currentAttempt={key,createdAt:Date.now(),body:JSON.stringify({idempotencyKey:key,
         customer:{name:customer.name.trim(),phone,governorate:customer.governorate,address:customer.address.trim(),notes:customer.notes.trim()},
         lines:cartLines.map(line=>({sku:line.sku,quantity:line.quantity,requestedSize:line.requestedSize||line.variant.size})),
@@ -276,7 +303,7 @@ export default function App() {
         ||!(record.shipping===null||(typeof record.shipping==='number'&&Number.isFinite(record.shipping)&&record.shipping>=0))
         ||!(record.total===null||(typeof record.total==='number'&&Number.isFinite(record.total)&&record.total>=0)))
         throw new Error('ما وصلناش تأكيد واضح. اضغط إعادة المحاولة لنفس الطلب؛ مش هنكرر تسجيله.');
-      setConfirmation(record as unknown as ConfirmedOrder);setCart([]);setCartNotice('');
+      setConfirmation(record as unknown as ConfirmedOrder);setCart([]);setCartNotice('');setValidationAttempted(false);
       persistAttempt(null);attemptRef.current=null;setAttempt(null);setConfirmNewAttempt(false);setStatus('success');void refresh();
     }catch(reason){
       setError(reason instanceof Error&&reason.name==='AbortError'
@@ -337,22 +364,24 @@ export default function App() {
 
     {checkoutOpen&&<div className="modal-backdrop" onMouseDown={closeCheckout}><aside ref={checkoutDialogRef} className="drawer checkout-drawer" role="dialog" aria-modal="true" aria-label="إتمام الطلب" onMouseDown={event=>event.stopPropagation()}>
       <div className="drawer-header"><h2>{label(lang,'إتمام الطلب','Checkout')}</h2><button className="icon-button" onClick={closeCheckout} disabled={status==='submitting'} aria-label="إغلاق"><X/></button></div>
-      {status==='success'&&confirmation?<div className="success-panel" role="status"><Check size={48}/><h2>{label(lang,'استلمنا طلبك','We received your order')}</h2><p>{label(lang,'رقم الطلب:','Order number:')} <strong className="order-number" dir="ltr">{confirmation.orderId}</strong></p><p>{confirmation.shipping===null?label(lang,'طلبك في انتظار التأكيد. هنتواصل معاكي لمراجعة المقاس والتوفر ومصاريف الشحن قبل التجهيز.','Your order is awaiting confirmation. We will contact you about size, availability and shipping before preparation.'):label(lang,'طلبك في انتظار التأكيد. الشحن محسوب في الإجمالي الموضح، وهنتواصل معاكي لتأكيد المقاس والتوفر وإمكانية التوصيل لعنوانك قبل التجهيز.','Your order is awaiting confirmation. The total below includes shipping. We will contact you to confirm size, availability and delivery coverage before preparation.')}</p><div className="receipt-totals"><div className="summary-line"><span>{label(lang,'المنتجات','Items')}</span><strong>{formatPrice(confirmation.subtotal)}</strong></div><div className="summary-line"><span>{label(lang,'الشحن','Shipping')}</span><strong>{confirmation.shipping===null?label(lang,'بانتظار التأكيد','To be confirmed'):formatPrice(confirmation.shipping)}</strong></div>{confirmation.total!==null&&<div className="summary-line"><span>{label(lang,'الإجمالي','Total')}</span><strong>{formatPrice(confirmation.total)}</strong></div>}</div><p className="fine-print">{label(lang,'احتفظي برقم الطلب للمتابعة. الدفع عند الاستلام.','Keep the order number for reference. Cash on delivery.')}</p><button className="black-action" onClick={closeCheckout}>{label(lang,'العودة للمجموعة','Back to collection')}</button></div>:<form className="checkout-form" onSubmit={submit}>
+      {status==='success'&&confirmation?<div className="success-panel" role="status"><Check size={48}/><h2>{label(lang,'استلمنا طلبك','We received your order')}</h2><p>{label(lang,'رقم الطلب:','Order number:')} <strong className="order-number" dir="ltr">{confirmation.orderId}</strong></p><p>{confirmation.shipping===null?label(lang,'طلبك في انتظار التأكيد. هنتواصل معاكي لمراجعة المقاس والتوفر ومصاريف الشحن قبل التجهيز.','Your order is awaiting confirmation. We will contact you about size, availability and shipping before preparation.'):label(lang,'طلبك في انتظار التأكيد. الشحن محسوب في الإجمالي الموضح، وهنتواصل معاكي لتأكيد المقاس والتوفر وإمكانية التوصيل لعنوانك قبل التجهيز.','Your order is awaiting confirmation. The total below includes shipping. We will contact you to confirm size, availability and delivery coverage before preparation.')}</p><div className="receipt-totals"><div className="summary-line"><span>{label(lang,'المنتجات','Items')}</span><strong>{formatPrice(confirmation.subtotal)}</strong></div><div className="summary-line"><span>{label(lang,'الشحن','Shipping')}</span><strong>{confirmation.shipping===null?label(lang,'بانتظار التأكيد','To be confirmed'):formatPrice(confirmation.shipping)}</strong></div>{confirmation.total!==null&&<div className="summary-line"><span>{label(lang,'الإجمالي','Total')}</span><strong>{formatPrice(confirmation.total)}</strong></div>}</div><p className="fine-print">{label(lang,'احتفظي برقم الطلب للمتابعة. الدفع عند الاستلام.','Keep the order number for reference. Cash on delivery.')}</p><button className="black-action" onClick={closeCheckout}>{label(lang,'العودة للمجموعة','Back to collection')}</button></div>:<form className="checkout-form" onSubmit={submit} noValidate aria-busy={status==='submitting'}>
         <p className="order-note">{label(lang,'اختاري المحافظة علشان يظهر الشحن والإجمالي قبل إرسال الطلب. هنراجع المقاس والتوفر وإمكانية التوصيل لعنوانك معاكي قبل التجهيز.','Choose your governorate to see shipping and the total before placing your order. We confirm size, availability and delivery coverage before preparation.')}</p>
         <fieldset className="checkout-fields" disabled={Boolean(attempt)||status==='submitting'}><legend className="sr-only">{label(lang,'بيانات التوصيل','Delivery details')}</legend><div className="field-stack">
-          <label htmlFor="customer-name">{label(lang,'الاسم بالكامل','Full name')}<input id="customer-name" className="field" required minLength={3} maxLength={100} value={customer.name} onChange={event=>setCustomer({...customer,name:event.target.value})} autoComplete="name"/></label>
-          <label htmlFor="customer-phone">{label(lang,'رقم الموبايل','Mobile number')}<input id="customer-phone" className="field" required dir="ltr" inputMode="tel" type="tel" maxLength={25} value={customer.phone} onChange={event=>setCustomer({...customer,phone:event.target.value})} placeholder="01XXXXXXXXX" autoComplete="tel"/></label>
-          <label htmlFor="customer-governorate">{label(lang,'المحافظة','Governorate')}<select id="customer-governorate" className="field" required value={customer.governorate} onChange={event=>setCustomer({...customer,governorate:event.target.value})} autoComplete="address-level1" aria-describedby="shipping-rate-help"><option value="">{label(lang,'اختاري المحافظة لحساب الشحن','Choose governorate for shipping')}</option>{GOVERNORATES.map(governorate=><option value={governorate} key={governorate}>{governorate}</option>)}</select></label><p id="shipping-rate-help" className="fine-print" role="status" aria-live="polite">{rate===null?shippingLabel:label(lang,`الشحن إلى ${customer.governorate}: ${formatPrice(rate)} للطلب كله.`,`Shipping to ${customer.governorate}: ${formatPrice(rate)} for the whole order.`)}</p>
-          <label htmlFor="customer-address">{label(lang,'العنوان بالتفصيل','Full address')}<textarea id="customer-address" className="field" required minLength={10} maxLength={300} rows={3} value={customer.address} onChange={event=>setCustomer({...customer,address:event.target.value})} autoComplete="street-address"/></label>
+          <label htmlFor="customer-name">{label(lang,'الاسم بالكامل','Full name')}<input id="customer-name" className={'field'+(fieldErrors.name?' !border-red-600':'')} {...fieldA11y('name')} required minLength={3} maxLength={100} value={customer.name} onChange={event=>setCustomer({...customer,name:event.target.value})} autoComplete="name" placeholder={label(lang,'الاسم بالكامل','Full name')}/>{fieldMessage('name')}</label>
+          <label htmlFor="customer-phone">{label(lang,'رقم الموبايل','Mobile number')}<input id="customer-phone" className={'field'+(fieldErrors.phone?' !border-red-600':'')} {...fieldA11y('phone')} required dir="ltr" inputMode="tel" type="tel" maxLength={25} value={customer.phone} onChange={event=>setCustomer({...customer,phone:event.target.value})} placeholder="01XXXXXXXXX" autoComplete="tel"/>{fieldMessage('phone')}</label>
+          <label htmlFor="customer-governorate">{label(lang,'المحافظة','Governorate')}<select id="customer-governorate" className={'field'+(fieldErrors.governorate?' !border-red-600':'')} {...fieldA11y('governorate')} required value={customer.governorate} onChange={event=>setCustomer({...customer,governorate:event.target.value})} autoComplete="address-level1" aria-describedby={fieldErrors.governorate?'customer-governorate-error shipping-rate-help':'shipping-rate-help'}><option value="">{label(lang,'اختاري المحافظة لحساب الشحن','Choose governorate for shipping')}</option>{GOVERNORATES.map(governorate=><option value={governorate} key={governorate}>{governorate}</option>)}</select>{fieldMessage('governorate')}</label><p id="shipping-rate-help" className="fine-print" role="status" aria-live="polite">{rate===null?shippingLabel:label(lang,`الشحن إلى ${customer.governorate}: ${formatPrice(rate)} للطلب كله.`,`Shipping to ${customer.governorate}: ${formatPrice(rate)} for the whole order.`)}</p>
+          <label htmlFor="customer-address">{label(lang,'العنوان بالتفصيل','Full address')}<textarea id="customer-address" className={'field'+(fieldErrors.address?' !border-red-600':'')} {...fieldA11y('address')} required minLength={10} maxLength={300} rows={3} value={customer.address} onChange={event=>setCustomer({...customer,address:event.target.value})} autoComplete="street-address" placeholder={label(lang,'المنطقة، الشارع، رقم العقار والشقة','Area, street, building and apartment')}/>{fieldMessage('address')}</label>
           <label htmlFor="customer-notes">{label(lang,'ملاحظات إضافية (اختياري)','Additional notes (optional)')}<textarea id="customer-notes" className="field" rows={2} maxLength={250} value={customer.notes} onChange={event=>setCustomer({...customer,notes:event.target.value})}/></label>
           <div className="order-honeypot" aria-hidden="true"><label htmlFor="customer-website">Website<input id="customer-website" name="website" value={website} onChange={event=>setWebsite(event.target.value)} autoComplete="off" tabIndex={-1}/></label></div>
-        </div><label className="policy-check"><input type="checkbox" required checked={customer.accepted} onChange={event=>setCustomer({...customer,accepted:event.target.checked})}/><span>{label(lang,'موافقة على استخدام بياناتي لتأكيد الطلب وتوصيله وعلى إجمالي الطلب الموضح، وفاهمة إن المقاس والتوفر وإمكانية التوصيل بيتأكدوا معايا قبل التجهيز.','I agree to use of my details for order confirmation and delivery and to the displayed order total. I understand that size, availability and delivery coverage are confirmed before preparation.')}</span></label></fieldset>
+        </div><label className="policy-check"><input id="customer-accepted" type="checkbox" {...fieldA11y('accepted')} required checked={customer.accepted} onChange={event=>setCustomer({...customer,accepted:event.target.checked})}/><span>{label(lang,'موافقة على استخدام بياناتي لتأكيد الطلب وتوصيله وعلى إجمالي الطلب الموضح، وفاهمة إن المقاس والتوفر وإمكانية التوصيل بيتأكدوا معايا قبل التجهيز.','I agree to use of my details for order confirmation and delivery and to the displayed order total. I understand that size, availability and delivery coverage are confirmed before preparation.')}</span></label>{fieldMessage('accepted')}</fieldset>
         <button className="text-button policy-link" type="button" onClick={()=>setPolicyOpen(true)} disabled={status==='submitting'}>{label(lang,'اقري تفاصيل الطلب والخصوصية','Read orders & privacy')}</button>
         <div className="checkout-summary"><h3>{label(lang,'مراجعة الطلب','Review your order')}</h3>{cartLines.map(line=><div className="checkout-item" key={cartLineKey(line)}><div><strong>{line.product.name}</strong><span>{displayColor(line.product,line.variant.color)} · {line.requestedSize||line.variant.size} · {label(lang,'الكمية','Qty')} {line.quantity}</span></div><strong>{formatPrice(line.product.price*line.quantity)}</strong></div>)}<div className="summary-line"><span>{label(lang,'إجمالي المنتجات','Items subtotal')}</span><strong>{formatPrice(subtotal)}</strong></div><div className="summary-line"><span>{label(lang,'الشحن','Shipping')}</span><strong>{shippingLabel}</strong></div><div className="summary-line summary-total"><span>{label(lang,rate===null?'الإجمالي قبل الشحن':'الإجمالي شامل الشحن',rate===null?'Subtotal before shipping':'Total including shipping')}</span><strong>{formatPrice(subtotal+(rate??0))}</strong></div>{rate!==null&&<p className="fine-print">{label(lang,'الشحن بيتحسب مرة واحدة للطلب كله. دي تسعيرة Zoki المؤقتة الحالية حسب المحافظة.','Shipping is charged once per order. These are Zoki’s current temporary rates by governorate.')}</p>}</div>
+        {invalidCount>0&&<p role="alert" className="rounded border border-red-200 bg-red-50 p-3 text-sm text-red-800 leading-relaxed">{label(lang,'راجعي البيانات الموضحة باللون الأحمر قبل إرسال الطلب.','Review the highlighted details before placing your order.')}</p>}
         {error&&<p ref={errorRef} tabIndex={-1} role="alert" className="inline-warning">{error}</p>}
         {attempt&&status==='error'&&<div className="retry-note"><p>{label(lang,'إعادة المحاولة بتراجع نفس الطلب بنفس رقمه الداخلي، عشان ما يتسجلش مرتين.','Retrying checks the same order attempt so it is not recorded twice.')}</p></div>}
-        <button className="black-action" type="submit" disabled={status==='submitting'||demo||(!attempt&&!cartLines.length)}>{status==='submitting'?label(lang,'جاري تسجيل الطلب...','Saving your order...'):attempt?label(lang,'إعادة المحاولة لنفس الطلب','Retry the same order'):label(lang,'إرسال الطلب — الدفع عند الاستلام','Place order — cash on delivery')}</button>
+        <button className="black-action" type="submit" disabled={status==='submitting'||demo||(!attempt&&!cartLines.length)}>{status==='submitting'&&<Loader2 size={18} className="animate-spin" aria-hidden="true"/>}{status==='submitting'?label(lang,'جاري تسجيل الطلب...','Saving your order...'):attempt?label(lang,'إعادة المحاولة لنفس الطلب','Retry the same order'):label(lang,'إرسال الطلب — الدفع عند الاستلام','Place order — cash on delivery')}</button>
         {attempt&&status==='error'&&<details className="retry-edit"><summary>{label(lang,'محتاجة تعدّلي البيانات؟','Need to edit your details?')}</summary><p>{label(lang,'لو الاتصال اتقطع، الطلب ممكن يكون اتسجل. جرّبي إعادة المحاولة أولًا. بدء محاولة جديدة ممكن يعمل طلب إضافي، فاختاريه بس لو عايزة تبعتي طلب جديد.','If the connection dropped, the order may already be saved. Retry first. Starting a new attempt may create an additional order; use this only if you intend to submit a new request.')}</p><label className="policy-check"><input type="checkbox" checked={confirmNewAttempt} onChange={event=>setConfirmNewAttempt(event.target.checked)}/><span>{label(lang,'فاهمة إن المحاولة السابقة ممكن تكون اتسجلت، وعايزة أبدأ طلب جديد.','I understand the previous request may already be saved and I want to start a new order.')}</span></label><button className="text-button" type="button" disabled={!confirmNewAttempt} onClick={editAttempt}>{label(lang,'تعديل البيانات وبدء محاولة جديدة','Edit details and start a new attempt')}</button></details>}
+        {status==='submitting'&&<p role="status" className="fine-print">{label(lang,'جاري حفظ طلبك، من فضلك ما تقفليش الصفحة.','We are saving your order. Please keep this page open.')}</p>}
         <p className="fine-print">{label(lang,'هتظهر رسالة برقم الطلب بعد حفظه. مفيش أي مبلغ بيتخصم من الموقع.','An order number appears after your request is saved. No payment is collected on this site.')}</p>
       </form>}
     </aside></div>}
