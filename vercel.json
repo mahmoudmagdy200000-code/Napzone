@@ -1,10 +1,24 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/order.ts": {"maxDuration": 60},
-    "api/notifications.ts": {"maxDuration": 60}
+    "api/order.ts": {
+      "maxDuration": 60
+    },
+    "api/notifications.ts": {
+      "maxDuration": 60
+    },
+    "api/email-report.ts": {
+      "maxDuration": 60
+    }
   },
   "crons": [
-    {"path": "/api/notifications", "schedule": "0 7 * * *"}
+    {
+      "path": "/api/notifications",
+      "schedule": "0 7 * * *"
+    },
+    {
+      "path": "/api/email-report",
+      "schedule": "0 22 * * *"
+    }
   ]
 }
