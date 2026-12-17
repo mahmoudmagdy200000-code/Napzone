@@ -76,7 +76,7 @@ function recoveryFrom(value: unknown): RecoveryState {
 }
 
 /** Separate private metadata only. Immutable customer orders remain the durable source of work. */
-export function createBlobNotificationStore(client: NotificationBlobClient = {get, put, list}): NotificationStore {
+export function createBlobNotificationStore(client: NotificationBlobClient = {get, put, list}, prefix = PREFIX): NotificationStore {
   async function read(path: string): Promise<Versioned<unknown> | null> {
     const result = await client.get(path, {access: 'private', useCache: false, abortSignal: AbortSignal.timeout(STORAGE_TIMEOUT_MS)});
     if (!result) return null;
@@ -92,7 +92,7 @@ export function createBlobNotificationStore(client: NotificationBlobClient = {ge
   }
   const statePath = (key: string): string => {
     if (!KEY.test(key)) throw new Error('Invalid notification key');
-    return `${PREFIX}/orders/${key}.json`;
+    return `${prefix}/orders/${key}.json`;
   };
   return {
     async readState(key) {
@@ -101,10 +101,10 @@ export function createBlobNotificationStore(client: NotificationBlobClient = {ge
     },
     writeState: (key, value, etag) => write(statePath(key), stateFrom(value, key), etag),
     async readRecovery() {
-      const result = await read(`${PREFIX}/recovery.json`);
+      const result = await read(`${prefix}/recovery.json`);
       return result && {value: recoveryFrom(result.value), etag: result.etag};
     },
-    writeRecovery: (value, etag) => write(`${PREFIX}/recovery.json`, recoveryFrom(value), etag),
+    writeRecovery: (value, etag) => write(`${prefix}/recovery.json`, recoveryFrom(value), etag),
     async listOrders(cursor, limit) {
       const result = await client.list({prefix: 'production/orders/', limit,
         ...(cursor === null ? {} : {cursor}), abortSignal: AbortSignal.timeout(STORAGE_TIMEOUT_MS)});
@@ -122,12 +122,13 @@ export type NotifyResult = {outcome: NotifyOutcome};
 export type RecoveryResult = {outcome: 'disabled' | 'busy' | 'unavailable' | 'pending' | 'complete'; scanned: number; sent: number; pending: number};
 type Diagnostic = 'ORDER_READ_FAILED' | 'STATE_READ_FAILED' | 'LEASE_WRITE_FAILED' | 'DELIVERY_FAILED'
   | 'STATE_WRITE_FAILED' | 'RECOVERY_FAILED';
-export interface NotificationDependencies {
+export interface NotificationDependencies<T = TelegramConfig> {
   orders: Pick<OrderStore, 'read'>;
   storage: NotificationStore;
   environment: () => string;
-  config: () => TelegramConfig | null;
-  deliver: (order: StoredOrder, config: TelegramConfig) => Promise<{messageId: number}>;
+  config: () => T | null;
+  deliver: (order: StoredOrder, config: T) => Promise<{messageId: number}>;
+  includeHistorical?: boolean;
   now?: () => number;
   leaseId?: () => string;
   diagnostic?: (code: Diagnostic) => void;
@@ -144,23 +145,23 @@ async function boundedRead<T>(read: Promise<T>): Promise<T> {
 }
 
 /** Best effort delivery with a durable lease/outbox. Telegram has no end-to-end idempotency key. */
-export function createOrderNotificationService(dependencies: NotificationDependencies) {
+export function createOrderNotificationService<T = TelegramConfig>(dependencies: NotificationDependencies<T>) {
   const now = dependencies.now || Date.now;
   const leaseId = dependencies.leaseId || randomUUID;
   const diagnostic = (code: Diagnostic) => {
     // Diagnostics must never affect checkout, or include customer data / upstream errors.
     try { dependencies.diagnostic?.(code); } catch { /* logging is optional */ }
   };
-  function configuration(): TelegramConfig | null {
+  function configuration(): T | null {
     try { return dependencies.environment() === 'production' ? dependencies.config() : null; }
     catch { return null; }
   }
-  async function notify(key: string, config: TelegramConfig): Promise<NotifyResult> {
+  async function notify(key: string, config: T): Promise<NotifyResult> {
     if (!KEY.test(key)) return {outcome: 'skipped'};
     let order: StoredOrder | null;
     try { order = await boundedRead(dependencies.orders.read(key)); }
     catch { diagnostic('ORDER_READ_FAILED'); return {outcome: 'pending'}; }
-    if (!order || order.environment !== 'production' || order.notificationEligible !== true || order.idempotencyKey !== key)
+    if (!order || order.environment !== 'production' || (!dependencies.includeHistorical && order.notificationEligible !== true) || order.idempotencyKey !== key)
       return {outcome: 'skipped'};
     let current: Versioned<NotificationState> | null;
     try { current = await dependencies.storage.readState(key); }
